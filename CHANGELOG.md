@@ -6,7 +6,7 @@ What changes for the people who install and use LifecycleGuard, from version 1.0
 - **To do**: what a person has to do after the update.
 - The versions follow `major.minor.patch`: a new major version can need a manual step.
 
-## 1.0.0, not published yet
+## 1.0.0 (2027-01-01)
 
 The first published version.
 

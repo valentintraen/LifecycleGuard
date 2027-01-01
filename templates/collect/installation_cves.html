@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{% blocktranslate with component=row.component %}CVEs of {{ component }}{% endblocktranslate %}{% endblock %}
+{% block heading %}{% blocktranslate with component=row.component %}CVEs of {{ component }}{% endblocktranslate %}{% endblock %}
+{% block content %}
+<dl>
+  <dt>{% translate "Server" %}</dt><dd><a href="{% url 'server_detail' row.server.pk %}">{{ row.server }}</a>{% include "inventory/decommissioned.html" with server=row.server %}</dd>
+  <dt>{% translate "Version" %}</dt><dd>{{ row.full_version }}</dd>
+  <dt>{% translate "Summary" %}</dt><dd>{% if cves.is_nvd %}{% include "matching/summary.html" %}{% else %}{% include "vulns/summary.html" %}{% endif %}{% include "scores/counts.html" %}</dd>
+</dl>
+{% if cves.is_checked %}{% include "scores/data_status.html" %}{% endif %}
+{% if exploited %}<p class="warning"><strong>{% blocktranslate with exploited=exploited|join:", " %}Open and known to be exploited: {{ exploited }}.{% endblocktranslate %}</strong></p>{% endif %}
+{% if cves.is_nvd %}{% include "matching/sections.html" %}
+{% elif cves.is_checked %}
+{% if sections.fixed %}<h2 id="fixed">{% blocktranslate with number=sections.fixed|length %}Fixed by an update: {{ number }}{% endblocktranslate %}</h2>
+{% include "vulns/finding_table.html" with rows=pages.fixed %}{% include "collect/section_pages.html" with page=pages.fixed %}{% endif %}
+{% if sections.open %}<h2 id="open">{% blocktranslate with number=sections.open|length %}Without a fix: {{ number }}{% endblocktranslate %}</h2>
+<details{% if pages.open.is_asked %} open{% endif %}><summary>{% blocktranslate count number=sections.open|length %}Show the {{ number }} CVE without a fix{% plural %}Show the {{ number }} CVEs without a fix{% endblocktranslate %}</summary>{% include "vulns/finding_table.html" with rows=pages.open %}{% include "collect/section_pages.html" with page=pages.open %}</details>{% endif %}
+{% if sections.undetermined %}<h2 id="undetermined">{% blocktranslate with number=sections.undetermined|length %}Undetermined: {{ number }}{% endblocktranslate %}</h2>
+<p>{% translate "The distribution does not know yet if this version is affected." %}</p>
+{% include "vulns/finding_table.html" with rows=pages.undetermined %}{% include "collect/section_pages.html" with page=pages.undetermined %}{% endif %}
+{% if sections.minor %}<h2 id="minor">{% blocktranslate with number=sections.minor|length %}Unimportant: {{ number }}{% endblocktranslate %}</h2>
+<details{% if pages.minor.is_asked %} open{% endif %}><summary>{% blocktranslate count number=sections.minor|length %}Show the {{ number }} CVE that Debian considers unimportant{% plural %}Show the {{ number }} CVEs that Debian considers unimportant{% endblocktranslate %}</summary>{% include "vulns/finding_table.html" with rows=pages.minor %}{% include "collect/section_pages.html" with page=pages.minor %}</details>{% endif %}
+{% endif %}
+{% include "exemptions/sections.html" %}
+{% endblock %}

@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""Block a push that contains a forbidden term or a private IP address.
+
+Checked: names and contents of the files, messages of the commits and tags, names and addresses of
+their authors, committers and taggers, and names of the branches. Every commit to push is read: a
+term removed by a later commit would still be published. The terms are in
+private/forbidden-terms.txt, one per line, which is never versioned. They are not printed, because
+the output of this hook can be copied elsewhere.
+"""
+
+import ipaddress
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+TERMS = "private/forbidden-terms.txt"
+IPV4 = re.compile(
+    r"(?<![\d.])(?:10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01])|192\.168)\.\d{1,3}\.\d{1,3}(?!\.?\d)"
+)
+IPV6 = re.compile(r"(?<![\w:])f[cd][0-9a-f]{2}:[0-9a-f:]+", re.IGNORECASE)
+# Fictional ones, that a test needs because a documentation address is not private. Only these, and
+# only in this file. In pieces: written in full, they would block this file.
+FICTIONAL = {
+    "tests/test_addresses.py": {
+        *(
+            ".".join(map(str, parts))
+            for parts in [(10, 1, 2, 3), (172, 16, 0, 5), (192, 168, 1, 10)]
+        ),
+        *(f"172.18.{end}" for end in ("0.0", "0.1", "0.3")),
+        *(f"fd00:{end}" for end in (":", ":3", ":5")),
+    }
+}
+
+
+def git(*args, stdin=None):
+    command = ["git", "-c", "log.showSignature=false", *args]
+    return subprocess.run(command, input=stdin, stdout=subprocess.PIPE, check=True).stdout
+
+
+def text_of(data):
+    return data.decode("utf-8", errors="replace")
+
+
+def read_terms():
+    # The main working tree, even when the push is made from another one.
+    common = git("rev-parse", "--path-format=absolute", "--git-common-dir")
+    file = Path(text_of(common).rstrip("\n")).parent / TERMS
+    lines = file.read_text(encoding="utf-8-sig").splitlines()
+    terms = [(number, line.strip().casefold()) for number, line in enumerate(lines, start=1)]
+    return [(number, term) for number, term in terms if term and not term.startswith("#")]
+
+
+def is_address(text):
+    try:
+        ipaddress.ip_address(text)
+    except ValueError:
+        return False
+    return True
+
+
+def problems(text, terms, accepted=frozenset()):
+    """Return (line, description) for everything forbidden in a text, but the accepted addresses."""
+    found = []
+    folded = text.casefold()
+    for number, term in terms:
+        position = folded.find(term)
+        if position >= 0:
+            line = folded.count("\n", 0, position) + 1
+            found.append((line, f"term of line {number} of {TERMS}"))
+    for pattern in (IPV4, IPV6):
+        for match in pattern.finditer(text):
+            if match.group() in accepted:
+                continue
+            if is_address(match.group().rstrip(":")) or is_address(match.group()):
+                found.append((text.count("\n", 0, match.start()) + 1, "private IP address"))
+                break
+    return found
+
+
+def new_files(commits):
+    """Yield (path, content) of every file added or changed by the commits to push."""
+    objects = {}
+    for line in git("rev-list", "--objects", *commits).split(b"\n"):
+        name, _, path = line.partition(b" ")
+        if path:
+            objects[name] = path
+    output = git("cat-file", "--batch", stdin=b"\n".join(objects) + b"\n") if objects else b""
+    position = 0
+    for path in objects.values():
+        end = output.index(b"\n", position)
+        kind, size = output[position:end].split()[1:]
+        content = output[end + 1 : end + 1 + int(size)]
+        position = end + 1 + int(size) + 1
+        if kind == b"blob":
+            yield text_of(path), text_of(content)
+
+
+def new_names(commits):
+    """Every name used by the commits: a renamed file has no new content."""
+    output = git("log", "-m", "-z", "--format=", "--name-only", "--no-renames", *commits)
+    return {text_of(name).strip("\n") for name in output.split(b"\0")} - {""}
+
+
+def check(remote, updates, terms):
+    found = []
+
+    def look(place, text, show_line=True, accepted=frozenset()):
+        for line, description in problems(text, terms, accepted):
+            found.append(f"{place}{f', line {line}' if show_line else ''}: {description}")
+
+    for _, local, remote_ref, published in updates:
+        if not local.strip("0"):
+            continue  # a deletion
+        look("name of the branch or tag", remote_ref, show_line=False)
+        if git("cat-file", "-t", local).strip() == b"tag":
+            header, _, message = text_of(git("cat-file", "tag", local)).partition("\n\n")
+            for line in header.split("\n"):
+                place = "tagger" if line.startswith("tagger ") else "header"
+                look(f"{place} of tag {local[:10]}", line, False)
+            look(f"message of tag {local[:10]}", message, False)
+        excluded = [f"--remotes={remote}"]
+        known = ["git", "cat-file", "-e", published + "^{commit}"]
+        if published.strip("0") and not subprocess.run(known, stderr=subprocess.DEVNULL).returncode:
+            excluded.append(published)
+        commits = [local, "--not", *excluded]
+        layout = "--format=%H%n%an <%ae>%n%cn <%ce>%n%B"
+        for entry in filter(None, git("log", "-z", layout, *commits).split(b"\0")):
+            name, author, committer, message = text_of(entry).split("\n", 3)
+            look(f"author of commit {name[:10]}", author, False)
+            look(f"committer of commit {name[:10]}", committer, False)
+            look(f"message of commit {name[:10]}", message, False)
+        for name in new_names(commits):
+            for _, description in problems(name, terms):
+                found.append(f"name of a file: {description}")
+        for path, content in new_files(commits):
+            place = "a file whose name is forbidden" if problems(path, terms) else path
+            look(place, content, accepted=FICTIONAL.get(path, frozenset()))
+    return list(dict.fromkeys(found))
+
+
+def main():
+    remote = sys.argv[1] if len(sys.argv) > 1 else ""
+    try:
+        terms = read_terms()
+    except (OSError, UnicodeDecodeError):
+        sys.exit(f"Push blocked: {TERMS} is missing or unreadable. See the README.")
+    updates = [line.split() for line in sys.stdin.read().splitlines() if line.strip()]
+    if found := check(remote, updates, terms):
+        listed = "\n".join(f"  - {problem}" for problem in found)
+        sys.exit(
+            f"Push blocked. This must not be published:\n{listed}\n"
+            "Rewrite the commits concerned: a new commit is not enough."
+        )
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,1 @@
+{% if user.is_manager and not row.server.decommissioned_at %}<p><button form="mark" class="secondary">{% translate "Mark the selected CVEs as not concerned" %}</button></p>{% endif %}

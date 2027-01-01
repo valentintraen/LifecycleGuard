@@ -1,0 +1,7 @@
+{# One row of filters. `versions`: suggestions of the field "version". `is_filtered`: something to reset. #}
+<form method="get" class="filters" role="search">
+  {{ form }}
+  {% include "pages/sort_field.html" %}
+  {% if versions is not None %}<datalist id="versions">{% for version in versions %}<option value="={{ version }}"></option>{% endfor %}</datalist>{% endif %}
+  <div class="buttons"><button>{{ button|tr|default:_("Filter") }}</button>{% if is_filtered %} <a href="{{ request.path }}">{% translate "Reset the filters" %}</a>{% endif %}</div>
+</form>

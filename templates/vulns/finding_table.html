@@ -1,0 +1,10 @@
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "CVE" %}</th><th role="columnheader" scope="col">{% translate "Priority" %}</th><th role="columnheader" scope="col">{% translate "Status" %}</th><th role="columnheader" scope="col">{% translate "Fixed in" %}</th><th role="columnheader" scope="col">{% translate "First seen (UTC)" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for item in rows %}<tr role="row"><th role="rowheader" data-label="{% translate "CVE" %}" scope="row" class="date">{% include "exemptions/cve.html" %}</th><td role="cell" data-label="{% translate "Priority" %}">{% include "scores/priority.html" with priority=item.priority %}</td><td role="cell" data-label="{% translate "Status" %}">{{ item.get_kind_display|tr }}{% if item.opinion %}<div class="helptext">{{ item.opinion|tr }}</div>{% endif %}{% include "exemptions/former.html" %}</td><td role="cell" data-label="{% translate "Fixed in" %}" class="long">{{ item.fixed_version|default:"—" }}</td><td role="cell" data-label="{% translate "First seen (UTC)" %}" class="date">{{ item.opened_at|date:"Y-m-d H:i" }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "exemptions/button.html" %}

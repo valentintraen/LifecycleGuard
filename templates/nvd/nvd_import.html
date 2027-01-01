@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Complete import of the NVD" %}{% endblock %}
+{% block heading %}{% translate "Complete import of the NVD" %}{% endblock %}
+{% block content %}
+{% if data.state %}<p>{% translate "Every yearly file is checked. Only those that changed since the last import are downloaded again." %}</p>{% endif %}
+<ul>
+  <li><strong>{% blocktranslate with total=data.total %}{{ total }} files{% endblocktranslate %}</strong>, {% translate "one for each year since 2002: about 265 MB to download the first time." %}</li>
+  <li><strong>{% blocktranslate %}{{ space }} GB of free disk{% endblocktranslate %}</strong> {% translate "on the machine of the worker. The import stops if they are not available." %}</li>
+  <li>{% translate "They come from" %} <strong>{% translate "nvd.nist.gov" %}</strong>, {% translate "which sees your public IP address, or the one of your proxy, and the names of the files. Nothing about your servers, components or versions is sent." %}</li>
+  <li>{% translate "The import continues after a restart. A file is saved entirely, or not at all." %}</li>
+</ul>
+<form method="post">{% csrf_token %}<button>{% if data.failed %}{% translate "Try the missing files again" %}{% elif data.state %}{% translate "Check every file again" %}{% else %}{% translate "Download the files" %}{% endif %}</button> <a href="{% url 'nvd_data' %}">{% translate "Cancel" %}</a></form>
+{% endblock %}

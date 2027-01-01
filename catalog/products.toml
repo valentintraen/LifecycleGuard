@@ -1,0 +1,342 @@
+# Products of endoflife.date that a package, an image or the name of the system can detect. It completes starter.toml.
+# Made from the identifiers of the site, then read one by one. The last section is written by hand. Not in the list, because the version would be wrong:
+# base images, images whose tag is a date or the version of something else, and images of one person.
+# A component is only added when no other one already searches for the same thing: see catalog/loader.py.
+
+# Operating systems
+
+[amazon_linux]
+eol = "amazon-linux"
+detectors = [
+  { command = '. /etc/os-release && if [ "$ID" = amzn ]; then echo "$VERSION_ID"; fi', pattern = '\d+(?:\.\d+)*' },
+]
+
+[centos]
+eol = "centos"
+detectors = [
+  { command = '. /etc/os-release && if [ "$ID" = centos ] && [ "$NAME" != "CentOS Stream" ]; then echo "$VERSION_ID"; fi', pattern = '\d+(?:\.\d+)*' },
+]
+
+[centos_stream]
+eol = "centos-stream"
+detectors = [
+  { command = '. /etc/os-release && if [ "$ID" = centos ] && [ "$NAME" = "CentOS Stream" ]; then echo "$VERSION_ID"; fi', pattern = '\d+(?:\.\d+)*' },
+]
+
+[oracle_linux]
+eol = "oracle-linux"
+detectors = [
+  { command = '. /etc/os-release && if [ "$ID" = ol ]; then echo "$VERSION_ID"; fi', pattern = '\d+(?:\.\d+)*' },
+]
+
+# Languages and tools
+
+[amazon_corretto]
+eol = "amazon-corretto"
+detectors = [{ docker = "amazoncorretto" }]
+
+[ansible]
+eol = "ansible"
+detectors = [{ package = "ansible" }]
+
+[ant]
+eol = "ant"
+detectors = [{ package = "ant" }]
+
+[bun]
+eol = "bun"
+detectors = [{ docker = "oven/bun" }]
+
+[composer]
+eol = "composer"
+detectors = [{ package = "composer" }, { docker = "composer" }]
+
+[deno]
+eol = "deno"
+detectors = [{ docker = "denoland/deno" }]
+
+[dotnet]
+eol = "dotnet"
+# Microsoft writes one name for each branch, and the NVD does not analyze every CVE.
+# To complete with each new branch.
+cve = [
+    "microsoft / .net",
+    "microsoft / .net 8.0 runtime",
+    "microsoft / .net 8.0 installed on linux",
+    "microsoft / .net 9.0 runtime",
+    "microsoft / .net 9.0 installed on linux",
+    "microsoft / .net 10.0 runtime",
+    "microsoft / .net 10.0 installed on linux",
+    "microsoft / .net 11.0 runtime",
+    "microsoft / .net 11.0 installed on linux",
+]
+detectors = [{ package = "dotnet-runtime-[0-9]*" }]
+
+[dragonwell]
+eol = "alibaba-dragonwell"
+detectors = [{ docker = "alibabadragonwell/dragonwell" }]
+
+[elixir]
+eol = "elixir"
+detectors = [{ package = "elixir" }, { docker = "elixir" }]
+
+[jreleaser]
+eol = "jreleaser"
+detectors = [{ docker = "jreleaser/jreleaser-*" }]
+
+[liberica]
+eol = "bellsoft-liberica"
+detectors = [{ docker = "bellsoft/liberica-openj*" }]
+
+[liquibase_secure]
+eol = "liquibase-secure"
+detectors = [{ docker = "liquibase/liquibase-secure" }]
+
+[nix]
+eol = "nix"
+detectors = [{ docker = "nixos/nix" }]
+
+[perl]
+eol = "perl"
+detectors = [{ package = "perl-base" }, { package = "perl-interpreter" }]
+
+[renovate]
+eol = "renovate"
+detectors = [{ docker = "renovate/renovate" }]
+
+# Data and messages
+
+[airflow]
+eol = "apache-airflow"
+detectors = [{ docker = "apache/airflow" }, { docker = "bitnami/airflow" }]
+
+[clickhouse]
+eol = "clickhouse"
+detectors = [{ package = "clickhouse-server" }, { docker = "clickhouse" }, { docker = "clickhouse/clickhouse-server" }]
+
+[couchbase]
+eol = "couchbase-server"
+detectors = [{ package = "couchbase-server" }, { docker = "couchbase" }, { docker = "couchbase/server" }]
+
+[couchdb]
+eol = "apache-couchdb"
+detectors = [{ package = "couchdb" }, { docker = "couchdb" }]
+
+[etcd]
+eol = "etcd"
+detectors = [{ package = "etcd-server" }, { docker = "etcd" }]
+
+[flink]
+eol = "apache-flink"
+detectors = [{ docker = "flink" }]
+
+[hadoop]
+eol = "apache-hadoop"
+detectors = [{ docker = "apache/hadoop" }]
+
+[metabase]
+eol = "metabase"
+detectors = [{ docker = "metabase/metabase" }]
+
+[nifi]
+eol = "apache-nifi"
+detectors = [{ docker = "apache/nifi" }]
+
+[opensearch]
+eol = "opensearch"
+detectors = [{ package = "opensearch" }, { docker = "opensearchproject/opensearch" }]
+
+[vitess]
+eol = "vitess"
+detectors = [{ docker = "vitess/lite" }]
+
+# Containers and network
+
+[argo_cd]
+eol = "argo-cd"
+detectors = [{ docker = "argoproj/argocd" }]
+
+[argo_workflows]
+eol = "argo-workflows"
+detectors = [{ docker = "argoproj/argocli" }, { docker = "argoproj/workflow-controller" }]
+
+[caddy]
+eol = "caddy"
+detectors = [{ package = "caddy" }, { docker = "caddy" }]
+
+[calico]
+eol = "calico"
+detectors = [{ docker = "calico/cni" }, { docker = "calico/node" }]
+
+[cilium]
+eol = "cilium"
+detectors = [{ docker = "cilium/cilium" }]
+
+[consul]
+eol = "consul"
+detectors = [{ package = "consul" }, { docker = "consul" }]
+
+[contour]
+eol = "contour"
+detectors = [{ docker = "projectcontour/contour" }, { docker = "bitnami/contour" }]
+
+[envoy]
+eol = "envoy"
+detectors = [{ docker = "envoyproxy/envoy" }, { docker = "envoyproxy/envoy-distroless" }, { docker = "bitnami/envoy" }]
+
+[gatekeeper]
+eol = "gatekeeper"
+detectors = [{ docker = "openpolicyagent/gatekeeper" }]
+
+[harbor]
+eol = "harbor"
+detectors = [{ docker = "goharbor/harbor-core" }, { docker = "bitnami/harbor-core" }]
+
+[istio]
+eol = "istio"
+detectors = [{ docker = "istio/pilot" }, { docker = "istio/proxyv2" }]
+
+[kiali]
+eol = "kiali"
+detectors = [{ docker = "kiali/kiali" }]
+
+[kyverno]
+eol = "kyverno"
+detectors = [{ docker = "kyverno/kyverno" }, { docker = "nirmata/kyverno" }]
+
+[openbao]
+eol = "openbao"
+detectors = [{ package = "openbao" }, { docker = "openbao/openbao" }, { docker = "openbao/openbao-ubi" }]
+
+[rancher]
+eol = "rancher"
+detectors = [{ docker = "rancher/rancher" }]
+
+# Monitoring
+
+[cnspec]
+eol = "cnspec"
+detectors = [{ docker = "mondoo/cnspec" }]
+
+[fluent_bit]
+eol = "fluent-bit"
+detectors = [{ package = "fluent-bit" }, { docker = "fluent/fluent-bit" }]
+
+[goaccess]
+eol = "goaccess"
+detectors = [{ package = "goaccess" }, { docker = "allinurl/goaccess" }]
+
+[icinga]
+eol = "icinga"
+detectors = [{ package = "icinga2" }, { docker = "icinga/icinga2" }]
+
+[icinga_web]
+eol = "icinga-web"
+detectors = [{ package = "icingaweb2" }, { docker = "icinga/icingaweb2" }]
+
+[loki]
+eol = "grafana-loki"
+detectors = [{ package = "loki" }, { docker = "grafana/loki" }, { docker = "bitnami/grafana-loki" }]
+
+# Applications
+
+[authentik]
+eol = "authentik"
+detectors = [{ docker = "goauthentik/server" }, { docker = "authentik/server" }]
+
+[discourse]
+eol = "discourse"
+detectors = [{ docker = "bitnami/discourse" }]
+
+[drupal]
+eol = "drupal"
+detectors = [{ docker = "drupal" }]
+
+[firefox]
+eol = "firefox"
+detectors = [{ package = "firefox-esr" }]
+
+[gerrit]
+eol = "gerrit"
+detectors = [{ docker = "gerritcodereview/gerrit" }]
+
+[gitlab_runner]
+eol = "gitlab-runner"
+detectors = [{ package = "gitlab-runner" }, { docker = "gitlab/gitlab-runner" }]
+
+[laravel]
+eol = "laravel"
+# Most of the CVEs are those of the framework, which has other version numbers than the image.
+includes = ["laravel / framework"]
+detectors = [{ docker = "bitnami/laravel" }]
+
+[mastodon]
+eol = "mastodon"
+detectors = [{ docker = "mastodon" }]
+
+[matomo]
+eol = "matomo"
+detectors = [{ docker = "matomo" }]
+
+[otobo]
+eol = "otobo"
+detectors = [{ docker = "rotheross/otobo" }]
+
+[phpmyadmin]
+eol = "phpmyadmin"
+detectors = [{ package = "phpmyadmin" }, { docker = "phpmyadmin" }]
+
+[plesk]
+eol = "plesk"
+detectors = [{ docker = "plesk/plesk" }]
+
+[rocket_chat]
+eol = "rocket-chat"
+detectors = [{ docker = "rocket.chat" }]
+
+[salt]
+eol = "salt"
+detectors = [{ package = "salt-minion" }, { package = "salt-master" }, { docker = "saltstack/salt" }]
+
+[wordpress]
+eol = "wordpress"
+detectors = [{ docker = "wordpress" }, { docker = "bitnami/wordpress-nginx" }]
+
+# Common software for which the site gives no package and no image
+
+[rabbitmq]
+eol = "rabbitmq"
+detectors = [{ package = "rabbitmq-server" }, { docker = "rabbitmq" }]
+
+[keycloak]
+eol = "keycloak"
+detectors = [{ docker = "keycloak/keycloak" }]
+
+[nextcloud]
+eol = "nextcloud"
+detectors = [{ docker = "nextcloud" }]
+
+[zabbix]
+eol = "zabbix"
+detectors = [
+  { package = "zabbix-server-mysql" },
+  { package = "zabbix-server-pgsql" },
+  { package = "zabbix-agent" },
+  { package = "zabbix-agent2" },
+]
+
+[telegraf]
+eol = "telegraf"
+detectors = [{ package = "telegraf" }, { docker = "telegraf" }]
+
+[containerd]
+eol = "containerd"
+detectors = [{ package = "containerd" }, { package = "containerd.io" }]
+
+[podman]
+eol = "podman"
+detectors = [{ package = "podman" }]
+
+[kafka]
+eol = "apache-kafka"
+detectors = [{ docker = "apache/kafka" }]

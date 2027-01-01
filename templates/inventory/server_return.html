@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{% blocktranslate %}Return {{ server }} to service?{% endblocktranslate %}{% endblock %}
+{% block heading %}{% blocktranslate %}Return {{ server }} to service?{% endblocktranslate %}{% endblock %}
+{% block content %}
+{% if not server.decommissioned_at %}<p>{% translate "This server is in service." %}</p>
+<p><a href="{% url 'server_detail' server.pk %}">{% translate "Back" %}</a></p>
+{% else %}
+<p>{% include "inventory/decommissioned.html" %}</p>
+<p>{% translate "It is contacted and counted again, with the software of its last collection until the next one." %}</p>
+{% if server.is_suspended %}<p class="warning">{% translate "It was suspended before: it stays suspended, and is not contacted." %}</p>{% endif %}
+<form method="post">
+  {% csrf_token %}
+  <button>{% translate "Return to service" %}</button> <a href="{% url 'server_detail' server.pk %}">{% translate "Cancel" %}</a>
+</form>
+{% endif %}
+{% endblock %}

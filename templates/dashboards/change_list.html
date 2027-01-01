@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Last changes" %}{% endblock %}
+{% block heading %}{% translate "Last changes" %}{% endblock %}
+{% block content %}
+<p>{% translate "Software that the collections saw for the first time, or did not find any more. It can have changed before. A server that was not collected shows no change." %}</p>
+<form method="get" class="filters" role="search">
+  {{ form }}
+  <button>{% translate "Filter" %}</button>
+</form>
+{% include "dashboards/left_out.html" %}
+<p>{% blocktranslate count count=page.paginator.count %}{{ count }} change{% plural %}{{ count }} changes{% endblocktranslate %}</p>
+{% include "dashboards/export.html" with table="changes" %}
+{% include "dashboards/change_table.html" with rows=page %}
+{% include "pages.html" %}
+{% endblock %}

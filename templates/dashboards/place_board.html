@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Where software is installed" %}{% endblock %}
+{% block heading %}{% translate "Where software is installed" %}{% endblock %}
+{% block content %}
+{% include "dashboards/filter_form.html" %}
+{% include "dashboards/left_out.html" %}
+{% include "lifecycle/data_status.html" %}
+{% include "scores/data_status.html" %}
+{% include "dashboards/missing.html" %}
+<p>{% blocktranslate count count=page.paginator.count %}{{ count }} installation{% plural %}{{ count }} installations{% endblocktranslate %}{% if is_removed %} {% if sorting.column %}{% translate "that ended" %}{% else %}{% translate "that ended, the most recent first" %}{% endif %}{% elif not sorting.column %}, {% translate "the last detected first" %}{% endif %}.</p>
+{% include "dashboards/export.html" with table="places" %}
+{% include "pages/sorted.html" %}
+<div class="table places">
+<table role="table">
+  <thead role="rowgroup"><tr role="row">{% sort_header "server" %}{% sort_header "component" %}{% sort_header "version" %}{% sort_header "date" %}{% sort_header "eol" %}<th role="columnheader" scope="col">{% translate "Last of its cycle?" %}</th>{% sort_header "cves" %}</tr></thead>
+  <tbody role="rowgroup">
+  {% for item in rows %}<tr role="row"><th role="rowheader" data-label="{% translate "Server" %}" scope="row"><a href="{% url 'dashboard_server' %}?server={{ item.row.server_id }}">{{ item.row.server }}</a>{% include "inventory/decommissioned.html" with server=item.row.server %}{% if item.row.server.tags.all %}<div>{% include "inventory/tags.html" with tags=item.row.server.tags.all %}</div>{% endif %}{% if item.row.server_id in old_servers %}<div class="helptext">{% translate "Not collected for more than 3 days: it may have changed" %}</div>{% endif %}</th><td role="cell" data-label="{% translate "Component" %}"><a href="{% url 'software_detail' item.row.component_id %}">{{ item.row.component }}</a><div class="helptext">{{ item.row.get_origin_display|tr }}</div></td><td role="cell" data-label="{% translate "Version" %}"><strong>{{ item.row.version }}</strong></td><td role="cell" data-label="{{ date_label|tr }}" class="date">{% if is_removed %}{{ item.row.ended_at|date:"Y-m-d H:i" }}{% if item.row.closing_reason %}<div class="helptext">{% translate "Closed by an admin" %}</div>{% endif %}{% else %}{{ item.row.first_seen|date:"Y-m-d H:i" }}{% endif %}</td><td role="cell" data-label="{% translate "End of life" %}" class="eol">{% include "dashboards/entry_eol.html" %}</td><td role="cell" data-label="{% translate "Last of its cycle?" %}">{% include "dashboards/last.html" with last=item.last %}</td><td role="cell" data-label="{% translate "CVEs" %}" class="cves">{% if is_removed %}<span class="helptext">{% translate "Not counted: no longer installed" %}</span>{% else %}{% include "dashboards/entry_cves.html" %}{% endif %}</td></tr>
+  {% empty %}<tr role="row"><td role="cell" colspan="7">{% if missing %}{% translate "Nothing that was found matches, but some versions can be missing." %}{% else %}{% translate "No installation matches." %}{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "pages.html" %}
+{% endblock %}

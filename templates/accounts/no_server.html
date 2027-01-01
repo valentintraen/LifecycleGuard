@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}{% translate "No visible server" %}{% endblock %}
+{% block heading %}{% translate "No visible server" %}{% endblock %}
+{% block content %}
+<p class="warning"><strong>{% if has_tags %}{% translate "No server has one of your tags." %}{% else %}{% translate "No server is assigned to you." %}{% endif %}</strong> {% translate "Ask an admin to give you the tags of the servers that you follow." %}</p>
+<p>{% translate "This says nothing about the state of the servers: they are not displayed." %}</p>
+{% endblock %}

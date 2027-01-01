@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Close an installation" %}{% endblock %}
+{% block heading %}{% translate "Close an installation" %}{% endblock %}
+{% block content %}
+<dl>
+  <dt>{% translate "Server" %}</dt><dd><a href="{% url 'server_detail' row.server_id %}">{{ row.server }}</a>{% include "inventory/decommissioned.html" with server=row.server %}</dd>
+  <dt>{% translate "Component" %}</dt><dd>{{ row.component }}</dd>
+  <dt>{% translate "Version" %}</dt><dd>{{ row.full_version }}</dd>
+  <dt>{% translate "Origin" %}</dt><dd>{{ row.get_origin_display|tr }}{% colon %} {{ row.name }}</dd>
+  <dt>{% translate "Last seen (UTC)" %}</dt><dd>{{ row.last_seen|date:"Y-m-d H:i" }}</dd>
+  {% if why %}<dt>{% translate "Why it is unknown" %}</dt><dd>{{ why|tr }}</dd>{% endif %}
+</dl>
+{% if why %}
+<div class="warning">
+  <p><strong>{% translate "Only close it after a check on the server." %}</strong> {% translate "The last collection could not tell if this software is still there: it may be stopped or broken." %}</p>
+  <p>{% translate "Its CVEs and its end of life will no longer be counted on this server. If a collection finds it again, it opens again by itself." %}</p>
+</div>
+<form method="post">
+  {% csrf_token %}
+  {{ form }}
+  <button>{% translate "Close this installation" %}</button> <a href="{% url 'server_detail' row.server_id %}">{% translate "Cancel" %}</a>
+</form>
+{% else %}
+<p class="notice error" role="alert">{% if row.ended_at %}{% translate "It is already closed." %}{% else %}{% translate "It cannot be closed by hand: it was found by the last collection, or no collection has tried since." %}{% endif %}</p>
+<p><a href="{% url 'server_detail' row.server_id %}">{% translate "Back" %}</a></p>
+{% endif %}
+{% endblock %}

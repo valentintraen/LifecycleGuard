@@ -1,0 +1,15 @@
+{% extends "pages/form.html" %}
+{% block fields %}
+<p>{{ template.help|tr }} {% translate "What exists when these rules are saved is not sent: only what comes later is." %}</p>
+{% if example %}
+<section class="notice" aria-labelledby="preview">
+  <h2 id="preview">{% translate "Preview, with fictional things" %}</h2>
+  <p><strong>{{ example.title }}</strong></p>
+  <p>{{ example.text|linebreaksbr }}</p>
+  <p class="helptext">{{ address }}</p>
+  <p>{% translate "Nothing is saved yet." %}</p>
+</section>
+{% endif %}
+{{ form }}
+{% endblock %}
+{% block buttons %} <button class="secondary" name="action" value="preview">{% translate "Preview" %}</button>{% endblock %}

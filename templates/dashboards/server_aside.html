@@ -1,0 +1,3 @@
+{# state: ServerRow #}
+{% if state.is_outdated %}<p class="warning">{% translate "Collected before the last change of the catalog: a new software was perhaps not looked for." %}</p>{% endif %}
+{% if state.aside %}<p class="helptext">{% blocktranslate with number=state.aside|length %}Set aside, not verified: {{ number }}{% endblocktranslate %} ({{ state.aside|join:", " }}). {% translate "This does not say that they are absent." %}</p>{% endif %}

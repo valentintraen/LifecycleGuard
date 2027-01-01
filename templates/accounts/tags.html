@@ -1,0 +1,1 @@
+{% if tags %}{% include "inventory/tags.html" %}{% if is_blind %}<div class="helptext"><strong>{% translate "No server has these tags" %}</strong></div>{% endif %}{% else %}<strong>{% translate "None: choose tags" %}</strong>{% endif %}

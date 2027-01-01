@@ -1,0 +1,4 @@
+{# chart: charts.share. The legend is the text version of the bar, with the links. #}
+{% if chart %}<svg class="share" aria-hidden="true">{% for part in chart.parts %}{% if part.value %}<rect class="t-{{ part.tone }}" x="{{ part.x }}" y="0" width="{{ part.width }}" height="28" rx="4"><title>{{ part.label|tr }}{% colon %} {{ part.value }} ({{ part.share }})</title></rect>{% endif %}{% endfor %}</svg>
+<ul class="legend">{% for part in chart.parts %}{% if part.value or keep_zero %}<li><span class="swatch t-{{ part.tone }}"></span>{% if part.url and part.value %}<a href="{{ part.url }}" aria-label="{{ part.value }} {{ unit|tr }}{% colon %} {{ part.label|tr }}">{{ part.label|tr }}</a>{% else %}<span>{{ part.label|tr }}</span>{% endif %}<strong>{{ part.value }}</strong><span class="helptext">{{ part.share }}</span></li>{% endif %}{% endfor %}</ul>
+{% else %}<p class="helptext">{{ empty|tr|default:_("Nothing to display.") }}</p>{% endif %}

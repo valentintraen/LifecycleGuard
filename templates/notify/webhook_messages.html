@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Messages" %}{% endblock %}
+{% block heading %}{% translate "Messages" %}{% endblock %}
+{% block content %}
+<p>{% translate "They are kept for 90 days. A message that was perhaps received is never sent again by itself." %} <a href="{% url 'webhook_list' %}">{% translate "Notifications and contact points" %}</a></p>
+<form method="get" class="filters" role="search">
+  {{ form }}
+  <button>{% translate "Filter" %}</button>
+</form>
+<p>{% blocktranslate count count=page.paginator.count %}{{ count }} message{% plural %}{{ count }} messages{% endblocktranslate %}</p>
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Message" %}</th><th role="columnheader" scope="col">{% translate "Contact point" %}</th><th role="columnheader" scope="col">{% translate "Created (UTC)" %}</th><th role="columnheader" scope="col">{% translate "State" %}</th><th role="columnheader" scope="col">{% translate "Action" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for delivery in page %}
+    <tr role="row">
+      <th role="rowheader" data-label="{% translate "Message" %}" scope="row">{{ delivery.title }}<details><summary>{% translate "Text" %}</summary><div class="helptext">{{ delivery.text|linebreaksbr }}</div></details></th>
+      <td role="cell" data-label="{% translate "Contact point" %}">{{ delivery.contact }}{% if delivery.notification %}<div class="helptext">{{ delivery.notification }}</div>{% endif %}</td>
+      <td role="cell" data-label="{% translate "Created (UTC)" %}"><span class="date">{{ delivery.created_at|date:"Y-m-d H:i" }}</span></td>
+      <td role="cell" data-label="{% translate "State" %}">{% include "notify/delivery_state.html" %}</td>
+      <td role="cell" data-label="{% translate "Action" %}">{% if delivery.can_be_sent_again %}<form method="post" action="{% url 'webhook_send' delivery.pk %}">{% csrf_token %}<button class="link" aria-label="{% blocktranslate with title=delivery.title %}Send again: {{ title }}{% endblocktranslate %}">{% translate "Send again" %}</button></form>{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr role="row"><td role="cell" colspan="5">{% translate "No message." %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "pages.html" %}
+{% endblock %}

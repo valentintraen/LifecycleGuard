@@ -1,0 +1,22 @@
+# The certificate is chosen with CERTIFICATE in .env. A name that does not exist stops the proxy.
+
+# A public certificate for a public domain, Caddy's own local authority for localhost.
+(certificate_automatic) {
+}
+
+# Files signed by the authority of the organization: see certificates/README.md.
+(certificate_files) {
+	tls /certificates/server.crt /certificates/server.key
+}
+
+# Caddy's own local authority, for any name.
+(certificate_local) {
+	tls internal
+}
+
+# The HTTP redirect is automatic. Caddy overwrites the X-Forwarded-* headers.
+{$SITE_HOST} {
+	import certificate_{$CERTIFICATE:automatic}
+	encode
+	reverse_proxy web:8000
+}

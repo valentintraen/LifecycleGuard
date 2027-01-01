@@ -1,0 +1,60 @@
+{% load static %}<!DOCTYPE html>
+<html lang="{{ language|default:"en" }}"{% if theme %} data-theme="{{ theme }}"{% endif %}>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="{{ theme|default:"light dark" }}">
+  {% block head %}{% endblock %}
+  <title>{% block title %}{% endblock %} · {% translate "LifecycleGuard" %}</title>
+  <link rel="icon" href="{% static 'brand/favicon.ico' %}" sizes="32x32">
+  <link rel="icon" href="{% static 'brand/favicon.svg' %}" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="{% static 'brand/apple-touch-icon.png' %}">
+  <link rel="stylesheet" href="{% static 'style.css' %}">
+  <link rel="stylesheet" href="{% static 'dark.css' %}" media="{{ dark_media|default:"(prefers-color-scheme: dark)" }}">
+</head>
+<body>
+  <a class="skip" href="#main">{% translate "Skip to content" %}</a>
+  <header>
+    <a class="logo" href="{% url 'home' %}">
+      <picture>
+        <source srcset="{% static 'brand/logo-dark.svg' %}" media="{{ dark_media|default:"(prefers-color-scheme: dark)" }}">
+        <img src="{% static 'brand/logo.svg' %}" alt="{% translate "LifecycleGuard" %}" width="176" height="40">
+      </picture>
+    </a>
+    {% if languages %}<form method="post" action="{% url 'set_language' %}" class="languages">{% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      {% for code, name, is_current in languages %}<button name="language" value="{{ code }}" lang="{{ code }}" aria-label="{{ name }}"{% if is_current %} aria-current="true"{% endif %}>{{ code|upper }}</button>{% endfor %}
+    </form>
+    {# No JavaScript: the styles only display the button of the other theme. #}
+    <form method="post" action="{% url 'set_theme' %}" class="theme">{% csrf_token %}
+      <input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button name="theme" value="dark" class="to-dark" aria-label="{% translate "Dark theme" %}" title="{% translate "Dark theme" %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></svg></button>
+      <button name="theme" value="light" class="to-light" aria-label="{% translate "Light theme" %}" title="{% translate "Light theme" %}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
+    </form>{% endif %}
+    {% if user.is_authenticated %}
+    {# No JavaScript: the browser opens and closes it, with the keyboard too. #}
+    <details class="account">
+      <summary>{{ user.username }} ({{ user.get_role_display|tr }})</summary>
+      <div>
+        {% if administration_url %}<a href="{{ administration_url }}"{% if is_administration %} aria-current="true"{% endif %}>{% translate "Administration" %}</a>{% endif %}
+        <a href="{% url 'password_change' %}">{% translate "Password" %}</a>
+        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link">{% translate "Log out" %}</button></form>
+      </div>
+    </details>
+    {% endif %}
+  </header>
+  {% if dashboards %}<div class="area">
+  {# No JavaScript: on a small screen, this box opens the panel. #}
+  <input type="checkbox" id="menu" class="menu" aria-label="{% translate "Show the menu" %}"><label for="menu" aria-hidden="true">{% translate "Menu" %}</label>
+  <div class="side">
+    {% if administration %}{% include "menu.html" with name="Administration" categories=administration %}{% else %}{% include "menu.html" with name="Main" categories=dashboards %}{% endif %}
+  </div>{% endif %}
+  <main id="main" tabindex="-1">
+    {% for message in messages %}<p class="notice {{ message.level_tag }}" role="status">{{ message }}</p>{% endfor %}
+    {% if dashboards %}{% unknown_filters as unknown_names %}{% if unknown_names %}<p class="notice error">{% blocktranslate %}This page does not know this filter of its address: {{ unknown_names }}. It was not applied: what is displayed can be more than what you asked for.{% endblocktranslate %}</p>{% endif %}{% wrong_filters as wrong_names %}{% if wrong_names %}<p class="notice error">{% blocktranslate %}The value of this filter of the address is not valid: {{ wrong_names }}. It was not applied: what is displayed can be more than what you asked for.{% endblocktranslate %}</p>{% endif %}{% endif %}
+    <h1>{% block heading %}{% endblock %}</h1>
+    {% block content %}{% endblock %}
+  </main>
+  {% if dashboards %}</div>{% endif %}
+</body>
+</html>

@@ -1,0 +1,8 @@
+<nav aria-label="{{ name|tr }}" class="categories">
+  {% if name == "Administration" %}<strong class="area-name">{% translate "Administration" %}</strong>
+  <ul><li><a href="{% url 'home' %}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6l-6 6 6 6M4 12h16"/></svg>{% translate "Back to the dashboards" %}</a></li></ul>{% endif %}
+  {% for title, items in categories %}<div>
+    <strong>{{ title|tr }}</strong>
+    <ul>{% for item in items %}<li><a href="{{ item.url }}"{% if item.current %} aria-current="{{ item.current }}"{% endif %}>{% if item.icon %}<svg viewBox="0 0 24 24" aria-hidden="true"><path d="{{ item.icon }}"/></svg>{% endif %}{{ item.label|tr }}</a></li>{% endfor %}</ul>
+  </div>{% endfor %}
+</nav>

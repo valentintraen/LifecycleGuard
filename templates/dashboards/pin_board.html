@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{% translate "APT pins" %}{% endblock %}
+{% block heading %}{% translate "APT pins" %}{% endblock %}
+{% block content %}
+<p>{% translate "A pin tells APT which version of a package a server must keep. The collection reads them in" %} <code>/etc/apt/preferences</code> {% translate "and" %} <code>/etc/apt/preferences.d</code>, {% translate "without any right of administration." %}</p>
+{% if server %}{% if server.decommissioned_at %}<p class="warning">{% include "inventory/decommissioned.html" %} {% translate "It is no longer contacted, and is not counted in the other pages. What follows is what the last collections found: its CVEs are not fixed." %}</p>{% endif %}{% if not reading %}<p class="warning">{% blocktranslate %}The pins of {{ server }} were never read: they are not known. The next collection reads them.{% endblocktranslate %}</p>
+{% elif reading.state == "failed" %}<p class="warning">{% blocktranslate with reason=reading.reason|tr %}The pins of {{ server }} are not known: {{ reason }}{% endblocktranslate %}{% if reading.read_at %} {% blocktranslate with read_at=reading.read_at|date:"Y-m-d H:i" %}Those displayed were read on {{ read_at }} UTC.{% endblocktranslate %}{% endif %}</p>
+{% elif reading.read_at <= limit %}<p class="warning">{% blocktranslate with read_at=reading.read_at|date:"Y-m-d H:i" %}The pins of {{ server }} were read on {{ read_at }} UTC: they may have changed.{% endblocktranslate %}</p>
+{% elif reading.state == "absent" %}<p>{% blocktranslate %}{{ server }} does not use APT.{% endblocktranslate %}</p>{% endif %}
+{% elif failed or readings.never or readings.old %}<section class="warning"><h2>{% translate "Some pins can be missing from this list" %}</h2><ul>{% if readings.never %}<li>{% blocktranslate with never=readings.never %}Servers whose pins were never read: {{ never }}. The next collection reads them.{% endblocktranslate %}</li>{% endif %}{% if readings.old %}<li>{% blocktranslate with old=readings.old %}Servers whose pins were read more than 3 days ago: {{ old }}.{% endblocktranslate %}</li>{% endif %}{% for item in failed %}<li><a href="{% url 'server_detail' item.server.pk %}">{{ item.server }}</a>{% include "inventory/decommissioned.html" with server=item.server %}{% colon %} {{ item.reason|tr }}</li>{% endfor %}{% if readings.failed > failed|length %}<li>{% translate "And other servers whose last reading failed." %}</li>{% endif %}</ul></section>{% endif %}
+{% include "dashboards/filter_form.html" %}
+{% include "dashboards/left_out.html" %}
+<ul class="tiles">
+  <li class="tile accent"><span>{% translate "Pins" %}</span>{% if is_unread %}<strong class="words">{% translate "Unknown" %}</strong>{% else %}<strong>{{ page.paginator.count }}</strong>{% endif %}<span class="helptext">{% translate "for this selection" %}</span></li>
+  <li class="tile accent"><span>{% translate "Servers with pins" %}</span>{% if is_unread %}<strong class="words">{% translate "Unknown" %}</strong>{% else %}<strong>{{ readings.servers }}</strong>{% endif %}<span class="helptext">{% blocktranslate with read=readings.read %}of {{ read }} read{% endblocktranslate %}</span></li>
+  <li class="tile {% if unknown %}unknown{% else %}accent{% endif %}"><span>{% translate "Not known" %}</span><strong>{{ unknown }}</strong><span class="helptext">{% blocktranslate count number=unknown %}server never read, in failure, or read more than 3 days ago{% plural %}servers never read, in failure, or read more than 3 days ago{% endblocktranslate %}</span></li>
+</ul>
+{% include "dashboards/export.html" with table="pins" %}
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Server" %}</th><th role="columnheader" scope="col">{% translate "Package" %}</th><th role="columnheader" scope="col">{% translate "Pin" %}</th><th role="columnheader" scope="col">{% translate "Priority" %}</th><th role="columnheader" scope="col">{% translate "Installed component" %}</th><th role="columnheader" scope="col">{% translate "File" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for pin in page %}<tr role="row"><th role="rowheader" data-label="{% translate "Server" %}" scope="row"><a href="{% url 'dashboard_server' %}?server={{ pin.server.pk }}">{{ pin.server }}</a>{% include "inventory/decommissioned.html" with server=pin.server %}{% if pin.server.tags.all %}<div>{% include "inventory/tags.html" with tags=pin.server.tags.all %}</div>{% endif %}{% if pin.server.pin_reading.state == "failed" %}<div class="helptext">{% blocktranslate with read_at=pin.server.pin_reading.read_at|date:"Y-m-d" %}Read on {{ read_at }}: the last reading failed{% endblocktranslate %}</div>{% elif pin.server.pin_reading.read_at <= limit %}<div class="helptext">{% blocktranslate with read_at=pin.server.pin_reading.read_at|date:"Y-m-d" %}Read on {{ read_at }}: it may have changed{% endblocktranslate %}</div>{% endif %}</th><td role="cell" data-label="{% translate "Package" %}"><strong>{{ pin.package }}</strong></td><td role="cell" data-label="{% translate "Pin" %}">{{ pin.pin }}</td><td role="cell" data-label="{% translate "Priority" %}">{{ pin.priority|default_if_none:_("None") }}</td><td role="cell" data-label="{% translate "Installed component" %}">{% for row, answer in pin.installed %}<div>{% include "dashboards/pin_state.html" %} <a href="{% url 'software_detail' row.component_id %}">{{ row.component }}</a> {{ row.version }}</div>{% empty %}<span class="helptext">{% if pin.is_expression %}{% translate "Regular expression: not compared" %}{% else %}{% translate "No component of this server" %}{% endif %}</span>{% endfor %}</td><td role="cell" data-label="{% translate "File" %}">{{ pin.file }}</td></tr>
+  {% empty %}<tr role="row"><td role="cell" colspan="6">{% translate "No pin matches" %}{% if unknown %} {% translate "among those that are known" %}{% endif %}.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="helptext">{% translate "Followed: the installed version is the one of the pin. Not followed: it is another one, because it was installed before the pin, for example. Forbidden version: the priority of the pin is negative, and this version is installed. A regular expression is not compared." %}</p>
+{% include "pages.html" %}
+{% endblock %}

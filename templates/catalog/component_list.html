@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Components" %}{% endblock %}
+{% block heading %}{% translate "Components" %}{% endblock %}
+{% block content %}
+{% if user.is_admin %}<p><a class="button" href="{% url 'component_create' %}">{% translate "Add a component" %}</a></p>{% endif %}
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Name" %}</th><th role="columnheader" scope="col">{% translate "Detectors" %}</th><th role="columnheader" scope="col">{% translate "Status" %}</th>{% if user.is_admin %}<th role="columnheader" scope="col">{% translate "Actions" %}</th>{% endif %}</tr></thead>
+  <tbody role="rowgroup">
+  {% for component in components %}
+    <tr role="row">
+      <th role="rowheader" data-label="{% translate "Name" %}" scope="row">{{ component.name }}</th>
+      <td role="cell" data-label="{% translate "Detectors" %}">{% for detector in component.detectors.all %}<div>{{ detector.get_type_display|tr }}{% colon %} <code>{{ detector.target }}</code>{% if detector.pattern %} <span class="helptext">{{ detector.pattern }}</span>{% endif %}</div>{% endfor %}{% if component.ignored_if_present %}<div class="helptext">{% blocktranslate with ignored_if_present=component.ignored_if_present %}Ignored if {{ ignored_if_present }} is present{% endblocktranslate %}</div>{% endif %}{% for name, words in component.includes %}<div class="helptext">{% blocktranslate %}Contains code of {{ name }}{% endblocktranslate %}{% if words %} ({{ words|join:", " }}){% endif %}</div>{% endfor %}</td>
+      <td role="cell" data-label="{% translate "Status" %}">{% if component.is_active %}{% translate "Active" %}{% else %}{% translate "Inactive" %}{% endif %}</td>
+      {% if user.is_admin %}<td role="cell" data-label="{% translate "Actions" %}"><a href="{% url 'component_edit' component.pk %}" aria-label="{% blocktranslate with name=component.name %}Edit {{ name }}{% endblocktranslate %}">{% translate "Edit" %}</a> <a href="{% url 'component_delete' component.pk %}" aria-label="{% blocktranslate with name=component.name %}Delete {{ name }}{% endblocktranslate %}">{% translate "Delete" %}</a></td>{% endif %}
+    </tr>
+  {% empty %}
+    <tr role="row"><td role="cell" colspan="4">{% translate "No component yet." %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

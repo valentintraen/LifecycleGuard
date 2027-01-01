@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Add a user" %}{% endblock %}
+{% block heading %}{% translate "Add a user" %}{% endblock %}
+{% block content %}
+<p>{% translate "Give this temporary password to the user, who must change it at the first login." %}</p>
+<form method="post">
+  {% csrf_token %}
+  {{ form }}
+  <button>{% translate "Add user" %}</button> <a href="{% url 'user_list' %}">{% translate "Cancel" %}</a>
+</form>
+{% endblock %}

@@ -1,0 +1,144 @@
+# Critical or high CVEs that have a fix, and that the CI accepts until a date: see
+# "CVEs of the images" in docs/architecture.md. Read on 2026-12-29 in the source of Caddy 2.11.9 and
+# in the images. No newer image of Caddy 2 or PostgreSQL 17 was published on this day.
+#
+# At the end date, the CI fails again: take the new image, or study the CVE again.
+
+[[not_analyzed]]
+image = "postgres"
+program = "gosu"
+reason = "Grype does not recognize it. Compiled with Go 1.24.6, it only starts the database"
+
+[[exception]]
+image = "caddy"
+packages = ["golang.org/x/net", "stdlib"]
+cves = ["CVE-2026-97044"]
+until = 2027-01-31
+reason = """REACHABLE: certmagic converts the name that a visitor asks for in the TLS handshake. A very long one \
+costs processor time. It can slow the proxy down; it reads and changes nothing. Waiting for a Caddy built with the fix."""
+
+[[exception]]
+image = "caddy"
+packages = ["stdlib"]
+cves = ["CVE-2026-97047", "CVE-2026-97048"]
+until = 2027-02-28
+reason = """Needs a hostile site behind the proxy, or a form read by the proxy: the only site is the application, \
+and Caddy reads no form here. Its effect is a slow proxy."""
+
+[[exception]]
+image = "caddy"
+packages = ["stdlib"]
+cves = ["CVE-2026-97050"]
+until = 2027-02-28
+reason = """JSON is only read from the configuration and by the administration of Caddy, which only listens inside its \
+container. Its effect is a slow proxy."""
+
+[[exception]]
+image = "caddy"
+packages = ["golang.org/x/net"]
+cves = ["CVE-2026-78661"]
+until = 2027-02-28
+reason = """Not used: the defect is in the reading of HTML, which Caddy does nowhere."""
+
+[[exception]]
+image = "caddy"
+packages = ["github.com/klauspost/compress"]
+cves = ["CVE-2026-116591"]
+until = 2027-02-28
+reason = """Not used: the defect is in the reading of zstd. Caddy only writes it."""
+
+[[exception]]
+image = "caddy"
+packages = ["libcrypto3", "libssl3"]
+cves = ["CVE-2026-84786", "CVE-2026-88823", "CVE-2026-95691", "CVE-2026-95692", "CVE-2026-107493"]
+until = 2027-02-28
+reason = """Caddy is a static Go program: it does not use the OpenSSL of its image. Only curl and wget do, and nothing runs them."""
+
+[[exception]]
+image = "caddy"
+packages = ["libcrypto3", "libssl3"]
+cves = ["CVE-2026-107494", "CVE-2026-107496", "CVE-2026-121482", "CVE-2026-124709"]
+until = 2027-02-28
+reason = """Caddy is a static Go program: it does not use the OpenSSL of its image. Only curl and wget do, and nothing runs them."""
+
+[[exception]]
+image = "caddy"
+packages = ["busybox", "busybox-binsh", "ssl_client"]
+cves = ["CVE-2026-38753", "CVE-2026-38754", "CVE-2026-38755", "CVE-2026-124747", "CVE-2026-140044"]
+until = 2027-02-28
+reason = """The shell, awk, wget and httpd of the image: Caddy runs none of them, and nobody can send them a text."""
+
+[[exception]]
+image = "caddy"
+packages = ["zlib"]
+cves = ["CVE-2026-4738"]
+until = 2027-02-28
+reason = """A defect of the copy of zlib inside GDAL (infback9), which is not in this image. Caddy does not use zlib either."""
+
+[[exception]]
+image = "postgres"
+packages = ["krb5-libs"]
+cves = ["CVE-2026-155441"]
+until = 2027-02-28
+reason = """A defect of kadmind, the administration server of Kerberos, which this image does not have. No account uses Kerberos."""
+
+[[exception]]
+image = "postgres"
+packages = ["busybox", "busybox-binsh", "ssl_client"]
+cves = ["CVE-2026-38753", "CVE-2026-38755", "CVE-2026-124747"]
+until = 2027-02-28
+reason = """The shell only runs the scripts of the image at the start, without a text from elsewhere. Neither awk nor wget is used \
+with a site, and the database has no way out."""
+
+[[exception]]
+image = "caddy"
+packages = ["curl"]
+cves = [
+    "CVE-2026-111483", "CVE-2026-111484", "CVE-2026-111878", "CVE-2026-111950",
+    "CVE-2026-111951", "CVE-2026-111952", "CVE-2026-111953", "CVE-2026-111954",
+    "CVE-2026-115528", "CVE-2026-115529", "CVE-2026-124332", "CVE-2026-124334",
+    "CVE-2026-124335", "CVE-2026-125700", "CVE-2026-125701",
+]
+until = 2027-01-31
+reason = """Corrected by curl 8.24.0, that Alpine 3.24 does not publish yet: Grype does not know the fix. Caddy does not use curl, and \
+nothing runs it in this image. Several only concern Windows, Apple, GnuTLS or wolfSSL."""
+
+[[exception]]
+image = "caddy"
+packages = ["github.com/go-jose/go-jose/v3"]
+cves = ["GO-2026-6813"]
+until = 2027-02-28
+reason = """Version 3 has no fix, and no severity is published. It comes with the code of an ACME server, that our Caddyfile does not \
+enable: nobody can send it a token. The worst is a crash of the proxy."""
+
+# Read on 2026-12-30, at the sources: the advisory of OpenSSL of 2026-12-22, and the one of VulnCheck
+# with the source of BusyBox 1.38.0. The images that we use are still the last ones published.
+[[exception]]
+image = "caddy"
+packages = ["libcrypto3", "libssl3"]
+cves = ["CVE-2026-120664"]
+until = 2027-01-31
+reason = """Fixed in OpenSSL 3.5.11, that this image does not have yet. Caddy is a static Go program, and does not use this library. \
+It also needs a program that accepts every wrong certificate. Its publisher rates it low: a slow program."""
+
+[[exception]]
+image = "postgres"
+packages = ["libcrypto3", "libssl3"]
+cves = ["CVE-2026-120664"]
+until = 2027-01-31
+reason = """Fixed in OpenSSL 3.5.11, that this image does not have yet. It needs a certificate read by a program that accepts every wrong one. \
+Here PostgreSQL has no TLS (ssl = off), so it reads none. Its publisher rates it low: a slow program."""
+
+[[exception]]
+image = "caddy"
+packages = ["busybox", "busybox-binsh", "ssl_client"]
+cves = ["CVE-2026-157324"]
+until = 2027-01-31
+reason = """Only in the web server of BusyBox (httpd) when it runs CGI scripts. Nothing starts it in this image: Caddy is the web server. No fix is published."""
+
+[[exception]]
+image = "postgres"
+packages = ["busybox", "busybox-binsh", "ssl_client"]
+cves = ["CVE-2026-157324"]
+until = 2027-01-31
+reason = """Only in the web server of BusyBox (httpd) when it runs CGI scripts. Nothing starts it in this image, whose container has no way out. No fix is published."""

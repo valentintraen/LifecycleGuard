@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% block title %}{% blocktranslate %}CVE products of {{ component }}{% endblocktranslate %}{% endblock %}
+{% block heading %}{% blocktranslate %}CVE products of {{ component }}{% endblocktranslate %}{% endblock %}
+{% block content %}
+{% if not is_listed %}{% include "matching/not_listed.html" %}{% endif %}
+{% if error %}<div class="warning">{{ error|tr }}</div>{% endif %}
+{% if waiting %}<div class="warning"><strong>{% translate "To decide" %}{% colon %}</strong> {{ waiting|tr }}</div>{% endif %}
+<dl>
+  <dt>{% translate "Installed" %}</dt><dd>{{ installed|join:", "|default:_("Nothing that is compared with the NVD") }}</dd>
+  <dt>{% translate "Detectors" %}</dt><dd>{% for detector in component.detectors.all %}<div>{{ detector }}</div>{% empty %}{% translate "None" %}{% endfor %}</dd>
+</dl>
+{% if component.nvd_decision.is_automatic and component.nvd_decision.note %}<p>{{ component.nvd_decision.note|tr }}</p>{% endif %}
+<p>{% translate "The products without doubt are already selected. If you clear a box, the product never comes back alone, but it is signaled when it can concern a new version." %}</p>
+<p>{% translate "The libraries and the code of other software that a component can contain are never detected: their CVEs are not displayed here." %} {% if component.includes %}{% translate "Declared" %}{% colon %} {% for name, words in component.includes %}{{ name }}{% if words %} ({{ words|join:", " }}){% endif %}{% if not forloop.last %}; {% endif %}{% endfor %}. {% translate "Their CVEs are to review." %}{% else %}{% translate "None is declared for this one." %}{% endif %} {% translate "An admin declares it in" %} {% if user.is_admin %}<a href="{% url 'component_edit' component.pk %}">{% translate "the component" %}</a>{% else %}{% translate "the component" %}{% endif %}, {% blocktranslate %}field "Contains code of".{% endblocktranslate %}</p>
+{% if packages %}<p class="notice">{{ packages|tr }}</p>{% endif %}
+{% for name, words, number, cves in left_out %}<p class="notice">{% blocktranslate count number=number %}{{ number }} CVE of {{ name }} contains none of these words: {{ words }}. It is not displayed.{% plural %}{{ number }} CVEs of {{ name }} contain none of these words: {{ words }}. They are not displayed.{% endblocktranslate %} {% translate "The last ones" %}{% colon %} {{ cves|join:", " }}.</p>{% endfor %}
+<p>{% blocktranslate %}Select every name that describes this software. The NVD and the authors of the CVEs often use different ones. {{ unlinked }} CVEs name no product at all: they can never be found here.{% endblocktranslate %}</p>
+<form method="get" class="filters" role="search">
+  {{ search }}
+  <button>{% translate "Search" %}</button>
+</form>
+{% if cut.found %}<p class="warning">{% blocktranslate with number=cut.found %}{{ number }} products match: the {{ shown }} closest or most used are displayed. Add a word, such as the vendor, to see the others.{% endblocktranslate %}</p>{% endif %}
+{% if cut.same %}<p class="notice">{% blocktranslate count number=cut.same %}{{ number }} other product has the same name: search for it with a vendor.{% plural %}{{ number }} other products have the same name: search for it with a vendor.{% endblocktranslate %}</p>{% endif %}
+<form method="post" class="wide">
+  {% csrf_token %}
+  {{ form }}
+  <input type="hidden" name="detectors" value="{{ detectors }}"><input type="hidden" name="known" value="{{ known }}">
+  {% for version in installed %}<input type="hidden" name="seen" value="{{ version }}">{% endfor %}
+  {% if can_select %}{% include "pages/select_all.html" with buttons=True %}
+  <p class="helptext">{% translate "A whole vendor, or a product whose versions do not look like the installed one, is not selected with the others: check it by hand." %}</p>{% endif %}
+  <div class="table">
+  <table role="table">
+    <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Vendor and product" %}</th><th role="columnheader" scope="col">{% translate "Why" %}</th><th role="columnheader" scope="col">{% translate "CVEs" %}</th><th role="columnheader" scope="col">{% translate "Last ones, and affected versions" %}</th></tr></thead>
+    <tbody role="rowgroup">
+    {% for row in rows %}
+      <tr role="row">
+        <th role="rowheader" data-label="{% translate "Vendor and product" %}" scope="row"><label><input type="checkbox" name="product" value="{{ row.value }}"{% if row.is_chosen %} checked{% endif %}> {{ row.label }}</label><input type="hidden" name="shown" value="{{ row.value }}">
+          {% if row.products %}<details><summary>{% blocktranslate with number=row.products|length %}Show the {{ number }} products{% endblocktranslate %}</summary>{{ row.products|join:", " }}</details>{% endif %}</th>
+        <td role="cell" data-label="{% translate "Why" %}">{% if row.is_automatic %}<div><strong>{% translate "Automatic" %}</strong></div>{% endif %}{% for reason in row.reasons %}<div class="helptext">{{ reason|tr }}</div>{% empty %}<div class="helptext">{% translate "every product of this vendor: only if they are all parts of this software" %}</div>{% endfor %}</td>
+        <td role="cell" data-label="{% translate "CVEs" %}">{{ row.number }}</td>
+        <td role="cell" data-label="{% translate "Last ones, and affected versions" %}">{% if row.is_different %}<div><strong>{% translate "These versions do not look like the installed one." %}</strong></div>{% endif %}{% for cve, versions in row.examples %}<div>{{ cve }}{% colon %} {{ versions|default:_("versions not given") }}</div>{% empty %}{% translate "None" %}{% endfor %}</td>
+      </tr>
+    {% empty %}<tr role="row"><td role="cell" colspan="4">{% translate "No product found. Search for another name." %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <button>{% translate "Save" %}</button> <a href="{% url 'nvdproduct_list' %}">{% translate "Cancel" %}</a>
+</form>
+{% endblock %}

@@ -1,0 +1,2 @@
+{# aside: fleet.Aside, for all the servers. See collect.rules.is_aside #}
+{% if aside %}<p class="helptext">{% blocktranslate with number=aside.components servers=aside.servers %}Components without any sign of their presence, set aside, not verified: {{ number }} (servers: {{ servers }}).{% endblocktranslate %} {% translate "This does not say that they are absent." %}</p>{% endif %}

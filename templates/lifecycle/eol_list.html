@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}{% translate "End of life" %}{% endblock %}
+{% block heading %}{% translate "End of life" %}{% endblock %}
+{% block content %}
+{% if not worker_is_alive %}{% include "jobs/worker_warning.html" %}{% endif %}
+{% include "lifecycle/data_status.html" %}
+<form method="post" action="{% url 'eol_import' %}">{% csrf_token %}<button>{% translate "Import now" %}</button>{% if data.is_running %} {% translate "An import is queued or running." %}{% endif %}</form>
+<h2>{% translate "Products of the components" %}</h2>
+<p>{% translate "The products without doubt are chosen automatically. A person decides for the others, and what they chose is never changed automatically." %}</p>
+<form method="get" class="filters" role="search">
+  {{ form }}
+  <button>{% translate "Filter" %}</button>
+</form>
+<form method="post" action="{% url 'eol_confirm' %}" class="wide">{% csrf_token %}{% if can_select %}{% include "pages/select_all.html" %}{% endif %}
+  <div class="table">
+  <table role="table">
+    <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Component" %}</th><th role="columnheader" scope="col">{% translate "Product" %}</th><th role="columnheader" scope="col">{% translate "Action" %}</th></tr></thead>
+    <tbody role="rowgroup">
+    {% for row in rows %}
+      <tr role="row">
+        <th role="rowheader" data-label="{% translate "Component" %}" scope="row">{% if row.is_manual %}<label><input type="checkbox" name="manual" value="{{ row.component.pk }}"{% if request.GET.select == "all" %} checked{% endif %}> {{ row.component }}</label>{% else %}{{ row.component }}{% endif %}</th>
+        <td role="cell" data-label="{% translate "Product" %}">
+          {% if row.match.product %}{% include "lifecycle/product_source.html" with product=row.match.product %}{% if row.match.basis != "eol" %}<div class="helptext">{% blocktranslate with get_basis_display=row.match.get_basis_display|tr %}Date that counts: {{ get_basis_display }}{% endblocktranslate %}</div>{% endif %}
+          {% elif row.match %}{% translate "No product applies" %}{% endif %}
+          {% if row.match %}<div class="helptext">{% if row.match.is_automatic %}{% blocktranslate with reason=row.match.reason|tr %}Automatic: {{ reason }}{% endblocktranslate %}{% else %}{% translate "Chosen by a person" %}{% endif %}</div>
+          {% elif row.suggestion %}<label><input type="checkbox" name="match" value="{{ row.component.pk }}:{{ row.suggestion.name }}" aria-label="{% blocktranslate with label=row.suggestion.label component=row.component %}Confirm {{ label }} for {{ component }}{% endblocktranslate %}"{% if request.GET.select == "all" %} checked{% endif %}> {% blocktranslate with label=row.suggestion.label %}Suggested: {{ label }}{% endblocktranslate %}</label> <span class="helptext">{{ row.suggestion.reason|tr }}</span>
+          {% else %}<span class="helptext">{% translate "To decide: no suggestion" %}</span>{% endif %}
+        </td>
+        <td role="cell" data-label="{% translate "Action" %}"><a href="{% url 'eol_match' row.component.pk %}" aria-label="{% blocktranslate with component=row.component %}Choose the product of {{ component }}{% endblocktranslate %}">{% translate "Choose" %}</a></td>
+      </tr>
+    {% empty %}
+      <tr role="row"><td role="cell" colspan="3">{% translate "No component." %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p><button>{% translate "Confirm the selected suggestions" %}</button> <button formaction="{% url 'eol_automatic' %}">{% translate "Return the selected decisions to automatic" %}</button></p>
+</form>
+{% endblock %}

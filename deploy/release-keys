@@ -1,0 +1,4 @@
+# Public keys that sign the versions of LifecycleGuard, in the format "allowed signers" of OpenSSH:
+#   releases namespaces="git" ssh-ed25519 AAAA...
+# deploy/update.sh only installs a tag signed with one of them. How to create, save and replace the key: docs/release-key.md
+releases namespaces="git" ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDbftF/c23L7uba1u6pnJs21fGQ3ptO0GBpH50E326Tg LifecycleGuard releases

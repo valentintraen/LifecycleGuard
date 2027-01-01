@@ -1,0 +1,22 @@
+{# rows. can_select: those that a person decided, inside the form that returns them to automatic. #}
+{% if can_select %}{% include "pages/select_all.html" %}
+<p><button>{% translate "Return the selected ones to automatic" %}</button></p>{% endif %}
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Component" %}</th><th role="columnheader" scope="col">{% translate "Products of the NVD" %}</th><th role="columnheader" scope="col">{% translate "Action" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for row in rows %}
+    <tr role="row">
+      <th role="rowheader" data-label="{% translate "Component" %}" scope="row">{% if can_select %}<label><input type="checkbox" name="component" value="{{ row.component.pk }}"{% if request.GET.select == "all" %} checked{% endif %}> {{ row.component }}</label>{% else %}{{ row.component }}{% endif %}</th>
+      <td role="cell" data-label="{% translate "Products of the NVD" %}">{% if row.error %}<div><strong>{{ row.error|tr }}</strong></div>{% endif %}{% if row.waiting %}<div><strong>{% translate "To decide" %}{% colon %}</strong> {{ row.waiting|tr }}</div>{% endif %}
+        {% if row.decision %}{% for choice in row.decision.choices.all %}<div>{{ choice|tr }} <span class="helptext">{% if choice.is_automatic %}{% blocktranslate with reason=choice.reason|tr|default:_("to be evaluated again") %}automatic: {{ reason }}{% endblocktranslate %}{% else %}{% translate "chosen by a person" %}{% endif %}</span></div>{% empty %}{% if not row.decision.is_automatic %}{% translate "No product applies" %}{% endif %}{% endfor %}
+        {% for refusal in row.decision.refusals.all %}<div class="helptext">{% blocktranslate with refusal=refusal|tr %}Left out by a person: {{ refusal }}{% endblocktranslate %}</div>{% endfor %}
+        {% elif not row.note and not row.error %}{% translate "Being chosen by the worker" %}{% endif %}
+        {% if row.note %}<div class="helptext">{{ row.note|tr }}</div>{% endif %}</td>
+      <td role="cell" data-label="{% translate "Action" %}"><a href="{% url 'nvdproduct_match' row.component.pk %}" aria-label="{% blocktranslate with component=row.component %}Choose the products of {{ component }}{% endblocktranslate %}">{% translate "Choose" %}</a></td>
+    </tr>
+  {% empty %}<tr role="row"><td role="cell" colspan="3">{% translate "No component." %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>

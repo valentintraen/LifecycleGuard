@@ -1,0 +1,166 @@
+name: CI
+
+# A draft only runs the short checks: see "Continuous integration" in docs/architecture.md.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  # The complete run, by hand, on the commit of a version before its tag.
+  workflow_dispatch:
+  schedule:
+    # Secrets, dependencies and images only: a vulnerability can be published while the code does not change.
+    - cron: "17 5 * * 1"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # Short checks in one job: each job counts for one minute at least. A secret and a vulnerability are
+  # searched in every case, also in a draft or a change of the documentation.
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      scope: ${{ steps.scope.outputs.scope }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - name: Search the whole history for secrets
+        run: >-
+          docker compose --file .github/tools/compose.yaml run --rm --quiet-pull gitleaks
+          git /repo --redact --no-banner
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        if: ${{ !cancelled() }}
+      # To accept a vulnerability that does not apply, add --ignore-vuln ID and explain why here.
+      - name: Search uv.lock for known vulnerabilities
+        if: ${{ !cancelled() }}
+        run: |
+          uv export --locked --all-groups --no-emit-project --quiet --output-file requirements.txt
+          uv run --locked --only-group audit pip-audit --disable-pip --require-hashes \
+            --requirement requirements.txt
+      - name: Choose the other jobs
+        id: scope
+        if: github.event_name != 'schedule'
+        env:
+          IS_DRAFT: ${{ github.event.pull_request.draft }}
+        # Two commands: a failure of the script must stop this job, not leave an empty answer.
+        run: |
+          scope="$(.github/scope.sh)"
+          echo "scope=$scope" | tee -a "$GITHUB_OUTPUT"
+      - if: github.event_name != 'schedule'
+        run: uv sync --locked
+      - if: github.event_name != 'schedule'
+        run: uv run ruff check .
+      - if: github.event_name != 'schedule'
+        run: uv run ruff format --check .
+      - if: github.event_name != 'schedule'
+        run: uv run python manage.py makemigrations --check --dry-run
+      - name: Django deployment checks
+        if: github.event_name != 'schedule'
+        env:
+          DJANGO_SETTINGS_MODULE: config.settings
+          SITE_HOST: guard.example.com
+          DB_HOST: unused
+          DB_NAME: unused
+          DB_USER: unused
+          DB_PASSWORD: unused
+        run: |
+          SECRET_KEY="$(openssl rand -base64 60 | tr -d '\n')"
+          ENCRYPTION_KEY="$(openssl rand -base64 32 | tr '+/' '-_')"
+          export SECRET_KEY ENCRYPTION_KEY
+          uv run python manage.py check --deploy --fail-level WARNING
+
+  test:
+    needs: checks
+    if: github.event_name != 'schedule' && needs.checks.outputs.scope != 'draft'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17.12-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1" --health-interval 5s
+          --health-timeout 5s --health-retries 12
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PASSWORD: ci-only
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      - run: uv run pytest
+
+  browser:
+    needs: checks
+    if: github.event_name != 'schedule' && !contains(fromJSON('["draft", "docs"]'), needs.checks.outputs.scope)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17.12-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+        env:
+          POSTGRES_PASSWORD: ci-only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1" --health-interval 5s
+          --health-timeout 5s --health-retries 12
+    env:
+      DB_HOST: 127.0.0.1
+      DB_PASSWORD: ci-only
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+      - run: uv sync --locked
+      - run: uv run playwright install --with-deps --only-shell chromium
+      - run: uv run pytest tests/browser
+
+  # Every Monday too, only for the vulnerabilities: one can appear without any change.
+  # On this day, a failure of the other checks does not hide what is known about the images.
+  image:
+    needs: checks
+    if: ${{ !cancelled() && (github.event_name == 'schedule' || (needs.checks.result == 'success' && !contains(fromJSON('["draft", "docs"]'), needs.checks.outputs.scope))) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Build and download the images
+        run: |
+          deploy/configure.sh localhost
+          docker compose build web
+          docker compose pull --quiet proxy db
+      - name: Start the stack as described in docs/installation.md
+        if: github.event_name != 'schedule'
+        run: |
+          # Some machines of GitHub already use port 443 of 127.0.0.2: not every address is free.
+          printf '%s\n' 'services:' '  proxy:' \
+            '    ports: !override ["127.0.0.1:80:80", "127.0.0.1:443:443"]' > compose.override.yaml
+          docker compose up -d --wait --wait-timeout 180 proxy
+      - if: github.event_name != 'schedule'
+        run: deploy/smoke-test.sh
+      - if: github.event_name != 'schedule'
+        run: deploy/restore-test.sh --erase
+      - name: Search the images for known vulnerabilities
+        if: ${{ !cancelled() }}
+        run: .github/scan-images.sh $(docker compose config --images | sort -u)
+      - name: Logs
+        if: failure() && github.event_name != 'schedule'
+        run: docker compose ps -a; sudo ss -ltnp; docker compose logs --no-color
+
+  update:
+    needs: checks
+    if: github.event_name != 'schedule' && !contains(fromJSON('["draft", "docs"]'), needs.checks.outputs.scope)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - run: deploy/update-test.sh

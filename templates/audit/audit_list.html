@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Audit log" %}{% endblock %}
+{% block heading %}{% translate "Audit log" %}{% endblock %}
+{% block content %}
+<p><a class="button" href="{% url 'audit_download' %}">{% translate "Download" %}</a>
+<a href="{% url 'audit_retention' %}">{% translate "Retention" %}</a>:
+{% if days %}{% blocktranslate count days=days %}{{ days }} day.{% plural %}{{ days }} days.{% endblocktranslate %}{% else %}{% translate "no limit." %}{% endif %}</p>
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Date (UTC)" %}</th><th role="columnheader" scope="col">{% translate "Author" %}</th><th role="columnheader" scope="col">{% translate "Action" %}</th><th role="columnheader" scope="col">{% translate "Object" %}</th><th role="columnheader" scope="col">{% translate "Details" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for entry in page %}
+    <tr role="row">
+      <td role="cell" data-label="{% translate "Date (UTC)" %}">{{ entry.created_at|date:"Y-m-d H:i:s" }}</td>
+      <td role="cell" data-label="{% translate "Author" %}">{{ entry.author_name|person|default:"—" }}</td>
+      <td role="cell" data-label="{% translate "Action" %}">{{ entry.action|tr }}</td>
+      <td role="cell" data-label="{% translate "Object" %}">{{ entry.object_type|tr }} {{ entry.object_name|person }}</td>
+      <td role="cell" data-label="{% translate "Details" %}" class="long">{% for line in entry.detail_lines %}<div>{{ line }}</div>{% endfor %}</td>
+    </tr>
+  {% empty %}
+    <tr role="row"><td role="cell" colspan="5">{% translate "No entry." %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "pages.html" %}
+{% endblock %}

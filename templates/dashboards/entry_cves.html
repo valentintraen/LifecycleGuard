@@ -1,0 +1,2 @@
+{# item.entry: nothing is known when it changed while the page was prepared. #}
+{% if item.entry %}{% include "dashboards/cves.html" with cves=item.entry doubts=item.entry.reasons is_unchecked=item.entry.is_unchecked only_fixed=item.entry.cves.only_fixed %}{% else %}<strong>{% translate "Unknown" %}</strong>{% endif %}

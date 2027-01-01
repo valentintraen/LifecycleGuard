@@ -1,0 +1,7 @@
+{% include "dashboards/state.html" with state=eol.state %}
+{% if eol.date %}<div>{% translate "End of support" %}{% if not eol.source.is_manual %} ({{ eol.support|tr }}){% endif %}{% colon %} <span class="date">{{ eol.date|date:"Y-m-d" }}</span></div>{% endif %}
+{% if eol.reason %}<div>{{ eol.reason|tr }}</div>{% endif %}
+{% if eol.follows %}<div>{% blocktranslate with follows=eol.follows %}Package maintained by the distribution: follows {{ follows }}.{% endblocktranslate %}</div>{% endif %}
+{% if eol.note %}<div>{{ eol.note|tr }}</div>{% endif %}
+{% if eol.cycle %}<div class="helptext">{% blocktranslate with project=eol.project cycle=eol.cycle %}Last version of {{ project }} {{ cycle }}{% endblocktranslate %}{% colon %} {% include "lifecycle/latest.html" with latest=eol.latest date=eol.latest_date %}{% if eol.follows and eol.latest_source %}. {% if eol.latest_source.dated_at %}{% blocktranslate with dated_at=eol.latest_source.dated_at|date:"Y-m-d" %}Data of {{ dated_at }}{% endblocktranslate %}{% else %}{% translate "Data to import again" %}{% endif %}{% endif %}</div>{% endif %}
+{% if eol.source.is_manual %}{% include "lifecycle/entered.html" with source=eol.source %}{% elif eol.source %}<div class="helptext">{% blocktranslate with product=eol.source.product %}Dates of the product {{ product }},{% endblocktranslate %} {% if eol.source.dated_at %}{% blocktranslate with dated_at=eol.source.dated_at|date:"Y-m-d" %}data of {{ dated_at }}{% endblocktranslate %}{% else %}{% translate "data to import again" %}{% endif %}</div>{% endif %}

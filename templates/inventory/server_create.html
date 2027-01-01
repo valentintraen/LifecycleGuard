@@ -1,0 +1,24 @@
+{% extends "inventory/server_form.html" %}
+{% block buttons %}
+  {# formnovalidate: a server can be tested before it has a name. #}
+  <button name="action" value="test" class="secondary" formnovalidate>{% translate "Test connection" %}</button>{% endblock %}
+{% block after %}
+<p class="helptext">{% translate "The test saves nothing. It can take up to 25 seconds." %}</p>
+{% if draft.connection_status %}
+<section aria-labelledby="result">
+  <h2 id="result">{% translate "Connection test" %}</h2>
+  <p><strong>{{ draft.label|tr }}</strong><br>{{ draft.help|tr }}</p>
+</section>
+{% if draft.pending_host_key %}
+{# After the form: the first button of a form is the one that the Enter key presses. #}
+<section class="warning" aria-labelledby="pending">
+  <h3 id="pending">{% translate "Host key to approve" %}</h3>
+  {% include "inventory/compare_key.html" with fingerprint=draft.pending_fingerprint file=draft.pending_host_key_file %}
+  {% if user.is_admin %}
+  <input type="hidden" name="fingerprint" value="{{ draft.pending_fingerprint }}" form="edit-form">
+  <button name="action" value="approve" form="edit-form" formnovalidate>{% translate "The fingerprints match: approve and test" %}</button>
+  {% else %}<p>{% translate "Only an admin can approve it. You can save the server now: the key will wait for approval." %}</p>{% endif %}
+</section>
+{% endif %}
+{% endif %}
+{% endblock %}

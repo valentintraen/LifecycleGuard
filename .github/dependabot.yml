@@ -1,0 +1,34 @@
+version: 2
+updates:
+  - package-ecosystem: uv
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      python: { patterns: ["*"] }
+    ignore:
+      # Stay on the Django LTS release.
+      - dependency-name: django
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+  - package-ecosystem: docker
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      base: { patterns: ["*"] }
+    ignore:
+      # Same version as .python-version: pgserver, used in development, only supports 3.12.
+      - dependency-name: python
+        update-types: ["version-update:semver-major", "version-update:semver-minor"]
+  - package-ecosystem: docker-compose
+    directories: [/, /.github/tools]
+    schedule: { interval: weekly }
+    groups:
+      images: { patterns: ["*"] }
+    ignore:
+      # A new PostgreSQL major version needs a manual data upgrade.
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    groups:
+      actions: { patterns: ["*"] }

@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Look for software on servers" %}{% endblock %}
+{% block heading %}{% translate "Look for software on servers" %}{% endblock %}
+{% block content %}
+<p>{% translate "The application logs in to the selected servers and reads, without any other right than those of a collection:" %}</p>
+<ul>
+  <li>{% translate "the names of the active services, and the ports where they listen" %}</li>
+  <li>{% translate "the package of each service, with its version" %}</li>
+  <li>{% translate "the images of the containers, with their version" %}</li>
+</ul>
+<p>{% translate "It never reads a command line, an environment variable or the content of a file. It is never done without you." %}</p>
+{% if servers %}
+<form method="post" class="wide">
+  {% csrf_token %}
+  {% include "pages/select_all.html" %}
+  <div class="table">
+  <table role="table">
+    <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Select" %}</th><th role="columnheader" scope="col">{% translate "Server" %}</th><th role="columnheader" scope="col">{% translate "Tags" %}</th><th role="columnheader" scope="col">{% translate "Last reading (UTC)" %}</th></tr></thead>
+    <tbody role="rowgroup">
+    {% for server in servers %}<tr role="row"><td role="cell" data-label="{% translate "Select" %}"><input type="checkbox" name="server" value="{{ server.pk }}" aria-label="{% blocktranslate with name=server.name %}Select {{ name }}{% endblocktranslate %}"{% if request.GET.select == "all" %} checked{% endif %}></td><th role="rowheader" data-label="{% translate "Server" %}" scope="row"><a href="{% url 'server_detail' server.pk %}">{{ server }}</a></th><td role="cell" data-label="{% translate "Tags" %}">{% include "inventory/tags.html" with tags=server.tags.all %}</td><td role="cell" data-label="{% translate "Last reading (UTC)" %}" class="date">{% if server.read_at %}{{ server.read_at|date:"Y-m-d H:i" }}{% else %}{% translate "Never" %}{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  <p><button>{% translate "Look for software" %}</button> <a href="{% url 'suggestion_list' %}">{% translate "Cancel" %}</a></p>
+</form>
+{% else %}<p>{% translate "No server can be contacted." %}</p>{% endif %}
+{% endblock %}

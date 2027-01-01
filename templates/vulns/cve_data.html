@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}{% translate "CVE data" %}{% endblock %}
+{% block heading %}{% translate "CVE data" %}{% endblock %}
+{% block content %}
+{% if not worker_is_alive %}{% include "jobs/worker_warning.html" %}{% endif %}
+<p>{% translate "Complete databases are downloaded, then compared here with the packages of the servers. Nothing about your servers, packages or versions is sent." %}</p>
+<form method="post" action="{% url 'cve_import' %}">{% csrf_token %}<button>{% translate "Import now" %}</button>{% if is_running %} {% translate "An import is queued or running." %}{% endif %}</form>
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "System" %}</th><th role="columnheader" scope="col">{% translate "Published by" %}</th><th role="columnheader" scope="col">{% translate "Data" %}</th><th role="columnheader" scope="col">{% translate "Releases" %}</th><th role="columnheader" scope="col">{% translate "Entries" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for row in rows %}
+    <tr role="row">
+      <th role="rowheader" data-label="{% translate "System" %}" scope="row">{{ row.database.label|tr }}</th>
+      <td role="cell" data-label="{% translate "Published by" %}">{{ row.database.publisher }}<div class="helptext">{{ row.database.host }}</div></td>
+      <td role="cell" data-label="{% translate "Data" %}">{% if row.source.imported_at %}{% blocktranslate with published_at=row.source.published_at|date:"Y-m-d H:i" imported_at=row.source.imported_at|date:"Y-m-d H:i" %}Published on {{ published_at }} UTC, imported on {{ imported_at }} UTC{% endblocktranslate %}{% if row.is_old %}<div class="warning">{% translate "More than 7 days old: it may have changed since." %}{% if row.is_expired %} {% translate "After 30 days, no package is displayed without CVE." %}{% endif %}</div>{% endif %}{% else %}<strong>{% translate "Never imported" %}</strong>{% colon %} {% translate "no package of this system is checked." %}{% endif %}
+        {% if row.source.failure %}<div class="warning">{% blocktranslate with failed_at=row.source.failed_at|date:"Y-m-d H:i" failure=row.source.failure|tr %}The import of {{ failed_at }} UTC failed: {{ failure }}{% endblocktranslate %}{% if row.source.imported_at %} {% translate "The former data is kept, and no CVE was closed." %}{% endif %}</div>{% endif %}</td>
+      <td role="cell" data-label="{% translate "Releases" %}">{{ row.releases|default:_("None") }}</td>
+      <td role="cell" data-label="{% translate "Entries" %}">{{ row.size }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p>{% blocktranslate %}The packages of these distributions are compared with this data. The other software is compared with the NVD. What cannot be compared is displayed as "not checked".{% endblocktranslate %}</p>
+{% endblock %}

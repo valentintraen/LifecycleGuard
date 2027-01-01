@@ -1,0 +1,165 @@
+name: lifecycleguard
+
+# Whatever the setting of the host: without a limit, the logs would grow and be kept for ever.
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: "5" }
+
+# No program can change its image, nor get more rights than it was given. What a container writes is in `volumes`,
+# `tmpfs` and /dev/shm. The limits stop a program that would take the whole machine: see docs/architecture.md.
+x-hardened: &hardened
+  read_only: true
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+
+x-app: &app
+  <<: *hardened
+  build: .
+  image: lifecycleguard
+  logging: *logging
+  environment: &app-env
+    SECRET_KEY: ${SECRET_KEY:?set it in .env}
+    ENCRYPTION_KEY: ${ENCRYPTION_KEY:?set it in .env}
+    SITE_HOST: ${SITE_HOST:?set it in .env}
+    # The final dot stops DNS_SEARCH from leading to another machine named "db".
+    DB_HOST: db.
+    # The webhooks never reach the containers, nor the machine through their networks.
+    REFUSE_OWN_NETWORKS: "yes"
+    DB_NAME: lifecycleguard
+    # Only displayed by the page of the backups. The folder itself is only in worker.
+    BACKUP_DIR: ${BACKUP_DIR:-}
+    # Only reads and writes rows: see system/database.py.
+    DB_USER: lifecycleguard_app
+    DB_PASSWORD: "${APP_DB_PASSWORD:?missing in .env, run: deploy/update.sh --env}"
+
+x-contacts-servers: &contacts-servers
+  # Domain added to short server names; "." adds none.
+  dns_search: ["${DNS_SEARCH:-.}"]
+  dns_opt: ["ndots:1"]
+
+services:
+  proxy:
+    <<: *hardened
+    # It is root in its container, without the rights of root: only the ports under 1024, and reading
+    # certificates/server.key, that only its owner can read on the machine. Docker gives both by default, with
+    # twelve others. Never DAC_READ_SEARCH instead: it also opens the files of the machine.
+    cap_add: [NET_BIND_SERVICE, DAC_OVERRIDE]
+    tmpfs: [/config, /tmp]
+    mem_limit: 512m
+    pids_limit: 200
+    image: caddy:2.11.9-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    logging: *logging
+    environment:
+      SITE_HOST: ${SITE_HOST:?set it in .env}
+      CERTIFICATE: ${CERTIFICATE:-automatic}
+    ports: ["80:80", "443:443"]
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./certificates:/certificates:ro
+      - caddy-data:/data
+    networks: [front]
+    depends_on:
+      web: { condition: service_healthy }
+      # Not used by the proxy: it makes a single command start everything.
+      worker: { condition: service_started }
+    restart: unless-stopped
+
+  web:
+    <<: [*app, *contacts-servers]
+    # No published port: the application trusts the headers set by the proxy.
+    networks: [front, back]
+    volumes: ["web-tmp:/tmp"] # the files of the exports
+    mem_limit: 1g
+    pids_limit: 200
+    healthcheck:
+      test: ["CMD", "python", "-m", "config.healthcheck"]
+      interval: 10s
+      timeout: 8s
+      retries: 6
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  worker:
+    <<: [*app, *contacts-servers]
+    command: ["python", "manage.py", "run_worker"]
+    # Its own networks: it could reach web without the proxy, and forge the headers of the proxy.
+    networks: [worker-db, egress]
+    # The files that it downloads. On the disk of Docker: the worker checks its free space before an import.
+    volumes:
+      - worker-tmp:/tmp
+      # The only folder of the machine that a container writes in: see docs/backup.md.
+      - ${BACKUP_DIR:-/dev/null}:/backups
+    mem_limit: 2g
+    pids_limit: 400
+    environment:
+      <<: *app-env
+      WORKER_THREADS: ${WORKER_THREADS:-8}
+      BACKUP_DB_PASSWORD: ${BACKUP_DB_PASSWORD:-}
+    # The running jobs are finished before a restart, except a backup of more than 3 minutes: it is then told as failed.
+    stop_grace_period: 3m
+    healthcheck:
+      test: ["CMD", "python", "manage.py", "run_worker", "--check"]
+      interval: 30s
+      timeout: 15s
+      retries: 3
+      start_period: 30s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    restart: unless-stopped
+
+  migrate:
+    <<: *app
+    command: ["sh", "-c", "python manage.py migrate --noinput && python manage.py grant_access && python manage.py load_catalog"]
+    # The role that created the database. Neither web nor worker has its password.
+    environment:
+      <<: *app-env
+      DB_USER: lifecycleguard
+      DB_PASSWORD: ${DB_PASSWORD:?set it in .env}
+      BACKUP_DB_PASSWORD: ${BACKUP_DB_PASSWORD:-}
+      APP_DB_PASSWORD: "${APP_DB_PASSWORD:?missing in .env, run: deploy/update.sh --env}"
+    volumes: ["./private:/app/private:ro"]
+    networks: [back]
+    tmpfs: [/tmp]
+    mem_limit: 1g
+    pids_limit: 200
+    depends_on:
+      db: { condition: service_healthy }
+
+  db:
+    <<: *hardened
+    user: "70:70" # the account postgres of this image, never root, even at the start
+    tmpfs: [/tmp, "/var/run/postgresql:uid=70,gid=70,mode=2775"]
+    mem_limit: 2g
+    pids_limit: 300
+    image: postgres:17.12-alpine@sha256:84962f84a57fd2e6333de040999ad81cb6497e10bbf428579955fec06c5db325
+    logging: *logging
+    # Enough for web, for the maximum of WORKER_THREADS and for maintenance.
+    command: ["postgres", "-c", "max_connections=100"]
+    environment:
+      POSTGRES_DB: lifecycleguard
+      POSTGRES_USER: lifecycleguard
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set it in .env}
+    volumes: ["db-data:/var/lib/postgresql/data"]
+    networks: [back, worker-db]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "lifecycleguard"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+networks:
+  front:
+  back:
+    internal: true
+  worker-db:
+    internal: true
+  # Way out of the worker, to the monitored servers.
+  egress:
+
+volumes:
+  caddy-data:
+  db-data:
+  web-tmp:
+  worker-tmp:

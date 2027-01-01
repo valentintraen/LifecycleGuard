@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{{ title|tr }}{% endblock %}
+{% block heading %}{{ title|tr }}{% endblock %}
+{% block content %}
+<form method="post" id="edit-form">
+  {% csrf_token %}
+  {% block fields %}{{ form }}{% endblock %}
+  {% if form.stored_auth %}<p>{% translate "The stored secret is never displayed. It is kept if you leave its field empty." %}</p>{% endif %}
+  {% block save %}<button>{% translate "Save" %}</button>{% endblock %}{% block buttons %}{% endblock %} <a href="{% url cancel_url %}">{% translate "Cancel" %}</a>
+</form>
+{% block after %}{% endblock %}
+{% endblock %}

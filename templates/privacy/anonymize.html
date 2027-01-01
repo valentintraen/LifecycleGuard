@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{% blocktranslate %}Make {{ name }} anonymous?{% endblocktranslate %}{% endblock %}
+{% block heading %}{% blocktranslate %}Make {{ name }} anonymous?{% endblocktranslate %}{% endblock %}
+{% block content %}
+<p><strong>{% blocktranslate count number=number %}The name will be replaced in {{ number }} entry.{% plural %}The name will be replaced in {{ number }} entries.{% endblocktranslate %}</strong> {% translate "This cannot be undone: nothing will tell whose actions they were." %}</p>
+{% if is_reused %}<p class="warning">{% translate "An account has the same name today. Its own actions keep the name: only those before its creation change." %}</p>{% endif %}
+<p>{% translate "A name that a person wrote in a note or in a reason is not replaced." %}</p>
+<form method="post" action="{% url 'user_anonymize' %}">
+  {% csrf_token %}
+  <input type="hidden" name="name" value="{{ name }}">
+  <input type="hidden" name="seen" value="{{ number }}">
+  <button class="danger">{% translate "Make anonymous" %}</button> <a href="{% url 'user_deleted_list' %}">{% translate "Cancel" %}</a>
+</form>
+{% endblock %}

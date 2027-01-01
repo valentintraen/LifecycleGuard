@@ -1,0 +1,10 @@
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Component" %}</th><th role="columnheader" scope="col">{% translate "Version" %}</th><th role="columnheader" scope="col">{% translate "Server" %}</th><th role="columnheader" scope="col">{% translate "Change" %}</th><th role="columnheader" scope="col">{% translate "Date (UTC)" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for date, change, row in rows %}<tr role="row"><th role="rowheader" data-label="{% translate "Component" %}" scope="row"><a href="{% url 'software_detail' row.component_id %}">{{ row.component }}</a></th><td role="cell" data-label="{% translate "Version" %}">{{ row.full_version }}</td><td role="cell" data-label="{% translate "Server" %}"><a href="{% url 'server_detail' row.server_id %}">{{ row.server }}</a>{% include "inventory/decommissioned.html" with server=row.server %}</td><td role="cell" data-label="{% translate "Change" %}">{{ change|tr }}</td><td role="cell" data-label="{% translate "Date (UTC)" %}" class="date">{{ date|date:"Y-m-d H:i" }}</td></tr>
+  {% empty %}<tr role="row"><td role="cell" colspan="5">{% translate "No change was seen." %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>

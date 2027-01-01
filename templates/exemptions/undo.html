@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}{% blocktranslate with cve=mark.cve %}Undo the mark of {{ cve }}?{% endblocktranslate %}{% endblock %}
+{% block heading %}{% blocktranslate with cve=mark.cve %}Undo the mark of {{ cve }}?{% endblocktranslate %}{% endblock %}
+{% block content %}
+<dl>
+  <dt>{% translate "Component" %}</dt><dd>{{ mark.component }}</dd>
+  <dt>{% translate "Version" %}</dt><dd>{{ mark.version }} ({{ mark.source_label|tr }})</dd>
+  <dt>{% translate "Marked by" %}</dt><dd>{% blocktranslate with author_name=mark.author_name|person created_at=mark.created_at|date:"Y-m-d H:i" %}{{ author_name }}, {{ created_at }} UTC{% endblocktranslate %}</dd>
+  <dt>{% translate "Reason" %}</dt><dd>{{ mark.reason|linebreaksbr }}</dd>
+</dl>
+{% if mark.closed_at %}<p>{% blocktranslate with closing_reason=mark.closing_reason|tr %}This mark is already closed. {{ closing_reason }}{% endblocktranslate %}</p>
+<p><a href="{% if row %}{% url 'installation_cves' row.pk %}{% else %}{% url 'server_list' %}{% endif %}">{% translate "Back" %}</a></p>
+{% elif refusal %}<p class="notice error" role="alert">{{ refusal|tr }}</p>
+<p><a href="{% url 'installation_cves' row.pk %}">{% translate "Back" %}</a></p>
+{% else %}
+<p>{% translate "The CVE will be open and counted again on every server with this version" %}{% colon %} {% for other in rows %}{{ other.server }}{% include "inventory/decommissioned.html" with server=other.server %}{% if not forloop.last %}, {% endif %}{% empty %}{% translate "none now" %}{% endfor %}. {% translate "The decision stays in the history." %}</p>
+<form method="post">
+  {% csrf_token %}
+  <button>{% translate "Undo" %}</button> <a href="{% if row %}{% url 'installation_cves' row.pk %}{% else %}{% url 'server_list' %}{% endif %}">{% translate "Cancel" %}</a>
+</form>
+{% endif %}
+{% endblock %}

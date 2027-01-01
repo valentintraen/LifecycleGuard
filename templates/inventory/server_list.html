@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Servers" %}{% endblock %}
+{% block heading %}{% translate "Servers" %}{% endblock %}
+{% block content %}
+{% if pending %}<p class="warning"><a href="{% url 'host_key_list' %}">{% blocktranslate %}Host keys to approve: {{ pending }}{% endblocktranslate %}</a></p>{% endif %}
+<form method="get" class="filters" role="search">
+  {{ form }}
+  {% include "pages/sort_field.html" %}
+  <button>{% translate "Filter" %}</button>
+</form>
+<p>{% blocktranslate count count=page.paginator.count %}{{ count }} server{% plural %}{{ count }} servers{% endblocktranslate %}</p>
+{% include "dashboards/left_out.html" %}
+{% if user.is_manager and page.paginator.count %}
+<form method="post" action="{% url 'collect_many' %}?{{ request.GET.urlencode }}" id="selection" class="wide">
+  {% csrf_token %}
+  <button>{% translate "Collect the selected servers" %}</button>
+  <button name="action" value="all" class="secondary">{% blocktranslate with count=page.paginator.count %}Collect all {{ count }}{% endblocktranslate %}{% if form.changed_data and not form.errors %} {% translate "matching the filter" %}{% endif %}</button>
+</form>
+{% if can_select %}{% include "pages/select_all.html" with on_page=page.has_other_pages %}{% endif %}
+{% endif %}
+{% include "dashboards/export.html" with table="servers" %}
+{% include "pages/sorted.html" %}
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row">{% if user.is_manager %}<th role="columnheader" scope="col"><span class="hidden">{% translate "Select" %}</span></th>{% endif %}{% sort_header "name" %}{% sort_header "eol" %}<th role="columnheader" scope="col">{% translate "Address" %}</th><th role="columnheader" scope="col">{% translate "Port" %}</th><th role="columnheader" scope="col">{% translate "Tags" %}</th><th role="columnheader" scope="col">{% translate "SSH profile" %}</th>{% sort_header "status" %}{% sort_header "connection" %}{% if user.is_manager %}<th role="columnheader" scope="col">{% translate "Test" %}</th>{% endif %}</tr></thead>
+  <tbody role="rowgroup">
+  {% for server in page %}
+    <tr role="row">
+      {% if user.is_manager %}<td role="cell" data-label="{% translate "Select" %}">{% if not server.why_not_contacted %}<input type="checkbox" name="server" value="{{ server.pk }}" form="selection" aria-label="{% blocktranslate with name=server.name %}Select {{ name }}{% endblocktranslate %}"{% if request.GET.select == "all" %} checked{% endif %}>{% endif %}</td>{% endif %}
+      <th role="rowheader" data-label="{% translate "Name" %}" scope="row"><a href="{% url 'server_detail' server.pk %}">{{ server.name }}</a>{% include "inventory/decommissioned.html" with server=server %}</th>
+      <td role="cell" data-label="{% translate "End of life" %}">{% if server.state %}{% include "inventory/server_state.html" with state=server.state %}{% else %}{% translate "Unknown" %}{% endif %}</td>
+      <td role="cell" data-label="{% translate "Address" %}">{{ server.address }}</td>
+      <td role="cell" data-label="{% translate "Port" %}">{{ server.port }}</td>
+      <td role="cell" data-label="{% translate "Tags" %}">{% include "inventory/tags.html" with tags=server.tags.all %}</td>
+      <td role="cell" data-label="{% translate "SSH profile" %}">{{ server.profile|default:_("None") }}</td>
+      <td role="cell" data-label="{% translate "Status" %}">{% if server.decommissioned_at %}{% translate "Decommissioned" %}{% elif server.is_suspended %}{% translate "Suspended" %}{% else %}{% translate "Active" %}{% endif %}</td>
+      <td role="cell" data-label="{% translate "Connection" %}">{% if server.pending_host_key and not server.decommissioned_at %}<a href="{% url 'server_detail' server.pk %}#connection">{{ server.get_connection_status_display|tr|default:_("Host key to approve") }}</a>{% else %}{{ server.get_connection_status_display|tr|default:_("Not tested") }}{% endif %}</td>
+      {% if user.is_manager %}
+      <td role="cell" data-label="{% translate "Test" %}">{% if not server.why_not_contacted %}<form method="post" action="{% url 'server_test' server.pk %}">
+        {% csrf_token %}
+        <input type="hidden" name="next" value="{{ request.get_full_path }}">
+        <button class="secondary" aria-label="{% blocktranslate with name=server.name %}Test {{ name }}{% endblocktranslate %}">{% translate "Test" %}</button>
+      </form>{% endif %}</td>
+      {% endif %}
+    </tr>
+  {% empty %}
+    <tr role="row"><td role="cell" colspan="10">{% translate "No server matches." %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "pages.html" %}
+{% endblock %}

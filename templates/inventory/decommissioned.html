@@ -1,0 +1,1 @@
+{# Beside the name of a server, wherever it is displayed: nothing when it is in service. #}{% if server.decommissioned_at %} <span class="badge plain">{% blocktranslate with day=server.decommissioned_at|date:"Y-m-d" name=server.decommissioned_by_name|person %}Decommissioned on {{ day }} by {{ name }}{% endblocktranslate %}</span>{% endif %}

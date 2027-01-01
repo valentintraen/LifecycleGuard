@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{% translate "End of life by software" %}{% endblock %}
+{% block heading %}{% translate "End of life by software" %}{% endblock %}
+{% block content %}
+{% include "lifecycle/data_status.html" %}
+{% include "dashboards/filter_form.html" %}
+{% include "dashboards/left_out.html" %}
+{% include "dashboards/missing.html" %}
+<div class="panels">
+<section class="panel"><h2>{% translate "Versions by state" %}</h2>
+{% include "charts/share.html" with chart=by_state keep_zero=1 unit="versions" empty="No version is known for this selection." %}
+</section>
+<section class="panel"><h2>{% translate "End of life in the next 12 months" %}</h2>
+<p class="helptext">{% translate "Versions, by month." %}</p>
+{% include "charts/columns.html" with chart=coming empty="No known date in the next 12 months." %}
+</section>
+</div>
+<p>{% blocktranslate count count=page.paginator.count %}{{ count }} version{% plural %}{{ count }} versions{% endblocktranslate %}</p>
+{% include "dashboards/export.html" with table="end-of-life" %}
+{% include "pages/sorted.html" %}
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row">{% sort_header "component" %}{% sort_header "version" %}<th role="columnheader" scope="col">{% translate "State" %}</th>{% sort_header "eol" %}<th role="columnheader" scope="col">{% translate "Last of its cycle?" %}</th><th role="columnheader" scope="col">{% translate "Last published" %}</th>{% sort_header "servers" %}</tr></thead>
+  <tbody role="rowgroup">
+  {% for item in rows %}<tr role="row"><th role="rowheader" data-label="{% translate "Component" %}" scope="row"><a href="{% url 'software_detail' item.version.component.pk %}">{{ item.version.component }}</a></th><td role="cell" data-label="{% translate "Version" %}"><strong>{{ item.version.version }}</strong>{% if item.eol.cycle and not item.eol.follows %}<div class="helptext">{% blocktranslate with cycle=item.eol.cycle %}Cycle {{ cycle }}{% endblocktranslate %}{% if item.eol.release_date %}, {% blocktranslate with release_date=item.eol.release_date|date:"Y-m-d" %}released on {{ release_date }}{% endblocktranslate %}{% endif %}</div>{% endif %}</td><td role="cell" data-label="{% translate "State" %}">{% include "dashboards/state.html" with state=item.eol.state %}{% if item.eol.reason %}<div class="helptext">{{ item.eol.reason|tr }}</div>{% endif %}{% if item.eol.follows %}<div class="helptext">{% blocktranslate with follows=item.eol.follows %}Follows {{ follows }}{% endblocktranslate %}</div>{% endif %}</td><td role="cell" data-label="{% translate "End of life" %}" class="date">{% if item.eol.date %}{{ item.eol.date|date:"Y-m-d" }}{% else %}{% translate "Not known" %}{% endif %}</td><td role="cell" data-label="{% translate "Last of its cycle?" %}">{% include "dashboards/last.html" with last=item.last %}</td><td role="cell" data-label="{% translate "Last published" %}">{% if item.eol.latest %}{% include "lifecycle/latest.html" with latest=item.eol.latest date=item.eol.latest_date %}{% else %}{% translate "Not known" %}{% endif %}</td><td role="cell" data-label="{% translate "Servers" %}">{% url "software_detail" item.version.component.pk as more %}{% include "dashboards/server_names.html" with servers=item.servers %}</td></tr>
+  {% empty %}<tr role="row"><td role="cell" colspan="7">{% if missing %}{% translate "Nothing that was found matches, but some versions can be missing." %}{% else %}{% translate "No version matches." %}{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="helptext">{% translate "A package maintained by a distribution is not compared with the last published version: the distribution keeps its own version and adds the corrections to it." %}</p>
+{% include "pages.html" %}
+{% include "dashboards/cycles.html" %}
+{% endblock %}

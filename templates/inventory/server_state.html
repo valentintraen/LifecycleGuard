@@ -1,0 +1,7 @@
+{% include "dashboards/state.html" with state=state.state %}
+{% if state.unknown %}<div>{% blocktranslate count unknown=state.unknown %}{{ unknown }} version with an unknown state{% plural %}{{ unknown }} versions with an unknown state{% endblocktranslate %}</div>{% endif %}
+{% if state.undetermined %}<div>{% blocktranslate count number=state.undetermined|length %}{{ number }} component not determined{% plural %}{{ number }} components not determined{% endblocktranslate %}</div>{% endif %}
+{% if state.aside %}<div class="helptext">{% blocktranslate with number=state.aside|length %}Set aside, not verified: {{ number }}{% endblocktranslate %}</div>{% endif %}
+{% if state.is_outdated %}<div class="helptext">{% translate "Collected before the last change of the catalog: a new software was perhaps not looked for." %}</div>{% endif %}
+{% if state.is_late %}<div><strong>{% if state.last_success %}{% translate "Not collected for more than 3 days" %}</strong> ({% blocktranslate with last_success=state.last_success|date:"Y-m-d" %}since {{ last_success }}): its versions may have changed{% endblocktranslate %}{% else %}{% translate "Never collected" %}</strong>{% colon %} {% translate "nothing is known about it" %}{% endif %}</div>
+{% elif not state.last_success %}<div>{% translate "Never collected: nothing is known about it" %}</div>{% endif %}

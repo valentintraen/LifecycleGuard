@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}{% blocktranslate with username=account.username %}User {{ username }}{% endblocktranslate %}{% endblock %}
+{% block heading %}{% blocktranslate with username=account.username %}User {{ username }}{% endblocktranslate %}{% endblock %}
+{% block content %}
+<form method="post">
+  {% csrf_token %}
+  {{ form }}
+  <button>{% translate "Save" %}</button> <a href="{% url 'user_list' %}">{% translate "Cancel" %}</a>
+</form>
+<h2>{% translate "Other actions" %}</h2>
+{% if account.is_locked %}
+<form method="post" action="{% url 'user_unlock' account.pk %}">
+  {% csrf_token %}
+  <p>{% blocktranslate with locked_until=account.locked_until|date:"Y-m-d H:i" %}Locked until {{ locked_until }} UTC after repeated login failures.{% endblocktranslate %}</p>
+  <button>{% translate "Unlock" %}</button>
+</form>
+{% endif %}
+<form method="post" action="{% url 'user_export' account.pk %}">
+  {% csrf_token %}
+  <p>{% translate "Everything that the application knows about this account, in a JSON file: its actions, its marks and its jobs. Neither its password nor its sessions." %}</p>
+  <button class="secondary">{% translate "Export the data of this account" %}</button>
+</form>
+<ul>
+  <li><a href="{% url 'user_password' account.pk %}">{% translate "Set a temporary password" %}</a></li>
+  <li><a href="{% url 'user_delete' account.pk %}">{% translate "Delete this user" %}</a></li>
+</ul>
+{% endblock %}

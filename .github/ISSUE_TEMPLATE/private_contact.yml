@@ -1,0 +1,19 @@
+name: Private contact
+description: To report a vulnerability, only when the "Report a vulnerability" button is not displayed
+title: "Private contact wanted"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This page is public: write nothing about the vulnerability**, not even its kind or the page concerned. No secret, name of a server, internal address or name of an organization either.
+
+        First look for **Report a vulnerability** on the [security page](https://github.com/valentintraen/LifecycleGuard/security): if it is there, use it, and close this page.
+
+        Else, tick the box and send. The maintainer opens a private draft advisory on GitHub and invites your account: GitHub tells you, and you write everything there.
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: Before sending
+      options:
+        - label: I left the title as it is, and wrote no detail.
+          required: true

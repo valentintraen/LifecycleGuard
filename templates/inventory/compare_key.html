@@ -1,0 +1,3 @@
+<p><code>{{ fingerprint }}</code></p>
+<p>{% translate "Compare it with the fingerprint read on the server itself, not over this network" %}{% colon %}</p>
+<pre>ssh-keygen -lf {{ file|default:"/etc/ssh/ssh_host_…_key.pub" }}</pre>

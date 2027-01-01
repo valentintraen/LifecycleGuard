@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Suggestions" %}{% endblock %}
+{% block heading %}{% translate "Suggestions" %}{% endblock %}
+{% block content %}
+<p>{% translate "Software that your servers run and that no component watches. Its end of life and its CVEs are not known until you declare it." %}</p>
+<p><a class="button" href="{% url 'suggestion_servers' %}">{% translate "Look for software on servers" %}</a></p>
+{% if active %}<p>{% blocktranslate %}Discoveries queued or running: {{ active }}.{% endblocktranslate %} <a href="{{ request.get_full_path }}">{% translate "Refresh" %}</a></p>{% if not worker_is_alive %}{% include "jobs/worker_warning.html" %}{% endif %}{% endif %}
+{% if gaps %}<section class="warning" aria-labelledby="gaps"><h2 id="gaps">{% translate "Some software can be missing from this list" %}</h2>
+<ul>
+  {% if gaps.never %}<li><details><summary>{% blocktranslate with number=gaps.never|length %}Servers that were never read, not known: {{ number }}{% endblocktranslate %}</summary>{% for server in gaps.never|slice:":50" %}<div><a href="{% url 'server_detail' server.pk %}">{{ server }}</a></div>{% endfor %}{% if gaps.never|length > 50 %}<div>…</div>{% endif %}</details></li>{% endif %}
+  {% if gaps.failed %}<li><details><summary>{% blocktranslate with number=gaps.failed|length %}Servers whose last discovery failed: {{ number }}{% endblocktranslate %}</summary>{% for server, message in gaps.failed|slice:":50" %}<div><a href="{% url 'server_detail' server.pk %}">{{ server }}</a>{% colon %} {{ message|tr }}</div>{% endfor %}{% if gaps.failed|length > 50 %}<div>…</div>{% endif %}</details></li>{% endif %}
+  {% if gaps.unread %}<li><details><summary>{% blocktranslate with number=gaps.unread|length %}Not known, or not completely: {{ number }}{% endblocktranslate %}</summary>{% for row in gaps.unread|slice:":50" %}<div><a href="{% url 'server_detail' row.server_id %}">{{ row.server }}</a>, {{ row.get_source_display|tr }}{% colon %} {{ row.reason|tr }}{% if row.read_at %} <span class="helptext">{% blocktranslate with read_at=row.read_at|date:"Y-m-d H:i" %}What is displayed was read on {{ read_at }} UTC.{% endblocktranslate %}</span>{% endif %}</div>{% endfor %}{% if gaps.unread|length > 50 %}<div>…</div>{% endif %}</details></li>{% endif %}
+</ul></section>{% endif %}
+{% include "dashboards/filter_form.html" with is_filtered=form.changed_data %}
+{% if is_ignored %}<p>{% translate "These ones were ignored: they are not suggested any more, on any server." %}</p>{% elif ignored %}<p><a href="?state=ignored">{% blocktranslate %}Ignored: {{ ignored }}{% endblocktranslate %}</a></p>{% endif %}
+<p>{% blocktranslate count count=page.paginator.count %}{{ count }} suggestion{% plural %}{{ count }} suggestions{% endblocktranslate %}</p>
+{% if page.paginator.count %}<form method="post" action="{% url 'suggestion_ignore' %}" id="selection" class="wide">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  {% if is_ignored %}<button name="action" value="undo">{% translate "Suggest the selected ones again" %}</button>{% else %}<button name="action" value="ignore" class="secondary">{% translate "Ignore the selected ones" %}</button>{% endif %}
+</form>
+{% include "pages/select_all.html" with on_page=page.has_other_pages %}{% endif %}
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Select" %}</th><th role="columnheader" scope="col">{% translate "Software" %}</th><th role="columnheader" scope="col">{% translate "Servers" %}</th><th role="columnheader" scope="col">{% translate "Version" %}</th><th role="columnheader" scope="col">{% translate "Services" %}</th><th role="columnheader" scope="col">{% translate "Ports" %}</th><th role="columnheader" scope="col">{% translate "Action" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for row in page %}<tr role="row">
+    <td role="cell" data-label="{% translate "Select" %}"><input type="checkbox" name="suggestion" value="{{ row.key }}" form="selection" aria-label="{% blocktranslate with name=row.suggestion.name %}Select {{ name }}{% endblocktranslate %}"{% if request.GET.select == "all" %} checked{% endif %}></td>
+    <th role="rowheader" data-label="{% translate "Software" %}" scope="row">{{ row.suggestion.name }}<div class="helptext">{{ row.suggestion.get_kind_display|tr }}</div>{% if row.namesake %}<div class="helptext">{% if row.namesake.is_active %}{% translate "No version of this component is known there:" %}{% else %}{% translate "This component is inactive, and looks for nothing:" %}{% endif %} <a href="{% url 'component_edit' row.namesake.pk %}">{{ row.namesake }}</a></div>{% endif %}</th>
+    <td role="cell" data-label="{% translate "Servers" %}">{% if row.sightings|length > 3 %}<details class="names"><summary>{% blocktranslate with number=row.sightings|length %}{{ number }} servers{% endblocktranslate %}</summary>{% endif %}{% for item in row.sightings %}<div><a href="{% url 'server_detail' item.server_id %}">{{ item.server }}</a> <span class="helptext">{{ item.seen_at|date:"Y-m-d" }}</span></div>{% endfor %}{% if row.sightings|length > 3 %}</details>{% endif %}</td>
+    <td role="cell" data-label="{% translate "Version" %}">{% for text in row.versions %}<div>{{ text|default:_("Unknown") }}</div>{% endfor %}</td>
+    <td role="cell" data-label="{% translate "Services" %}">{% if row.suggestion.kind == "image" %}<span class="helptext">{% translate "Container" %}</span>{% else %}{{ row.services|join:", " }}{% endif %}</td>
+    <td role="cell" data-label="{% translate "Ports" %}">{% if row.suggestion.kind == "image" or row.has_unknown_ports %}<span class="helptext">{% translate "Not known" %}</span>{% if row.ports %} {{ row.ports|join:", " }}{% endif %}{% else %}{{ row.ports|join:", "|default:_("None seen") }}{% endif %}</td>
+    <td role="cell" data-label="{% translate "Action" %}"><a href="{% url 'suggestion_declare' row.key %}" aria-label="{% blocktranslate with name=row.suggestion.name %}Declare {{ name }}{% endblocktranslate %}">{% translate "Declare" %}</a></td></tr>
+  {% empty %}<tr role="row"><td role="cell" colspan="7">{% if not is_searched %}{% translate "Nothing was read on any server yet: nothing is known." %}{% elif gaps %}{% translate "Nothing to display among what was read." %}{% elif is_filtered %}{% translate "No suggestion matches." %}{% elif ignored and not is_ignored %}{% translate "Nothing else to display: the others were ignored." %}{% elif is_ignored %}{% translate "None was ignored." %}{% else %}{% translate "Nothing to display: a component watches everything that was found." %}{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "pages.html" %}
+{% if gaps.others %}<h2>{% translate "Ports that no service displayed here explains" %}</h2>
+<p>{% translate "A program started by hand, a container, or a service that only starts when somebody asks for it, listens there. Which one is not known." %}</p>
+<ul>{% for row in gaps.others %}<li><a href="{% url 'server_detail' row.server_id %}">{{ row.server }}</a>{% colon %} {{ row.others|join:", " }}</li>{% endfor %}</ul>{% endif %}
+{% endblock %}

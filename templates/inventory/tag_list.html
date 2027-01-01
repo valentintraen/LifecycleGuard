@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Tags" %}{% endblock %}
+{% block heading %}{% translate "Tags" %}{% endblock %}
+{% block content %}
+<p>{% translate "A server can have several tags. They decide which servers each user and each API token can see. They also filter the lists, and can limit the scheduled collections and the notifications." %}</p>
+<p><a class="button" href="{% url 'tag_create' %}">{% translate "Add a tag" %}</a></p>
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Name" %}</th><th role="columnheader" scope="col">{% translate "Given by" %}</th><th role="columnheader" scope="col">{% translate "Servers" %}</th><th role="columnheader" scope="col">{% translate "Actions" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for tag in tags %}
+    <tr role="row">
+      <th role="rowheader" data-label="{% translate "Name" %}" scope="row"><span class="tag {{ tag.color }}">{{ tag.name }}</span></th>
+      <td role="cell" data-label="{% translate "Given by" %}">{% if tag.expression %}{% translate "The names that match" %} <code>{{ tag.expression }}</code>, {% translate "or a person" %}{% else %}{% translate "A person" %}{% endif %}</td>
+      <td role="cell" data-label="{% translate "Servers" %}"><a href="{% url 'server_list' %}?tag={{ tag.pk }}" aria-label="{% blocktranslate with server_count=tag.server_count name=tag.name %}{{ server_count }} servers in {{ name }}{% endblocktranslate %}">{{ tag.server_count }}</a></td>
+      <td role="cell" data-label="{% translate "Actions" %}"><a href="{% url 'tag_edit' tag.pk %}" aria-label="{% blocktranslate with name=tag.name %}Edit {{ name }}{% endblocktranslate %}">{% translate "Edit" %}</a> <a href="{% url 'tag_delete' tag.pk %}" aria-label="{% blocktranslate with name=tag.name %}Delete {{ name }}{% endblocktranslate %}">{% translate "Delete" %}</a></td>
+    </tr>
+  {% empty %}
+    <tr role="row"><td role="cell" colspan="4">{% translate "No tag yet." %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

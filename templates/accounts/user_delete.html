@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{% blocktranslate with username=account.username %}Delete {{ username }}?{% endblocktranslate %}{% endblock %}
+{% block heading %}{% blocktranslate with username=account.username %}Delete {{ username }}?{% endblocktranslate %}{% endblock %}
+{% block content %}
+{% if error %}<ul class="errorlist" role="alert"><li>{{ error|tr }}</li></ul>{% endif %}
+<p>{% translate "This cannot be undone. The audit log keeps the entries of this user." %} {% translate "To remove the name too, make the account anonymous afterwards." %}</p>
+<form method="post">
+  {% csrf_token %}
+  <button class="danger">{% translate "Delete user" %}</button> <a href="{% url 'user_edit' account.pk %}">{% translate "Cancel" %}</a>
+</form>
+{% endblock %}

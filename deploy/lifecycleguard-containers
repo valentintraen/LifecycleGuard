@@ -1,0 +1,41 @@
+#!/bin/sh
+# Lists the Docker containers of this server for LifecycleGuard. To install on a monitored server
+# as /usr/local/sbin/lifecycleguard-containers: see "Containers" in docs/ssh-account.md.
+#
+# sudo runs it as root for an account that must read nothing else: it accepts no argument, and only
+# prints five fields of each container. Never an environment variable, a command line or a volume.
+set -euf
+
+DOCKER=/usr/bin/docker
+
+if [ "$#" -ne 0 ]; then
+  echo "lifecycleguard-containers: no argument is accepted" >&2
+  exit 2
+fi
+if [ ! -x "$DOCKER" ]; then
+  echo "lifecycleguard-containers: $DOCKER is not here" >&2
+  # Its socket says that it is somewhere else: DOCKER must be changed above.
+  if [ -e /run/docker.sock ] || [ -e /var/run/docker.sock ]; then exit 5; fi
+  exit 3
+fi
+
+# Nothing is inherited, such as DOCKER_HOST. The errors of Docker are not repeated.
+ask() {
+  /usr/bin/env -i HOME=/root PATH=/usr/bin:/bin LC_ALL=C \
+    /usr/bin/timeout -k 1 6 "$DOCKER" "$@" 2>/dev/null </dev/null
+}
+fail() {
+  echo "lifecycleguard-containers: $1" >&2
+  exit 4
+}
+
+ids=$(ask ps -aq --no-trunc) || fail "docker ps failed"
+containers=
+if [ -n "$ids" ]; then
+  # In JSON, a value can add neither a line nor a field. $ids only has identifiers, one by word.
+  containers=$(ask container inspect --format \
+    '{{.Id}}{{"\t"}}{{json .Config.Image}}{{"\t"}}{{json (index .Config.Labels "org.opencontainers.image.version")}}{{"\t"}}{{.Image}}{{"\t"}}{{.State.Running}}' \
+    $ids) || fail "docker inspect failed"
+fi
+# The first and the last lines prove that the answer is whole.
+printf '%s\n' "lifecycleguard-containers 1" ${containers:+"$containers"} "end"

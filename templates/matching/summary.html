@@ -1,0 +1,14 @@
+{% if not cves.is_checked %}<strong>{% if cves.is_compared %}{% translate "Not complete" %}{% else %}{% translate "Not checked" %}{% endif %}</strong>{% if cves.is_compared %}<div class="helptext">{% translate "Nothing was found in what was compared." %}</div>{% endif %}{% if cves.reason %}<div class="helptext">{{ cves.reason|tr }}</div>{% endif %}
+{% else %}{% if cves.affected %}<div><strong>{% blocktranslate count affected=cves.affected %}{{ affected }} affects this version{% plural %}{{ affected }} affect this version{% endblocktranslate %}</strong></div>{% endif %}
+{% if cves.author %}<div><strong>{% blocktranslate count author=cves.author %}{{ author }} according to its author{% plural %}{{ author }} according to their authors{% endblocktranslate %}</strong></div>{% endif %}
+{% if cves.review %}<div>{% blocktranslate with review=cves.review %}{{ review }} to review{% endblocktranslate %}</div>{% endif %}
+{% if cves.apart %}<div><strong>{% blocktranslate with number=cves.apart %}{{ number }} counted apart, kernel without a known package{% endblocktranslate %}</strong></div>{% endif %}
+{% include "exemptions/summary.html" %}
+{% if cves.unreadable %}<div>{% if not cves.total %}<strong>{% translate "Unknown" %}</strong>{% colon %} {% endif %}{% blocktranslate count unreadable=cves.unreadable %}{{ unreadable }} CVE of the NVD could not be read, and can concern this component{% plural %}{{ unreadable }} CVEs of the NVD could not be read, and can concern this component{% endblocktranslate %}</div>
+{% elif not cves.total %}<div>{% blocktranslate with products=cves.products|join:", " %}None found for {{ products }}{% endblocktranslate %}</div>{% endif %}
+<div class="helptext">{% translate "The libraries and the code that it can contain are not detected." %}</div>
+{% if cves.is_uncertain and cves.total %}<div class="helptext">{% translate "The supplier of this package is not known with certainty: it may have ported the fixes." %}</div>{% endif %}
+{% if cves.reason %}<div>{{ cves.reason|tr }}</div>{% endif %}
+<div class="helptext">{% blocktranslate with dated_at=cves.dated_at|date:"Y-m-d H:i" %}NVD, {{ dated_at }} UTC{% endblocktranslate %}{% if cves.is_old %}, {% translate "more than a day old: it may have changed since" %}{% endif %}. {% blocktranslate with unlinked=cves.unlinked %}{{ unlinked }} CVEs name no product.{% endblocktranslate %}</div>{% endif %}
+{% if cves.included %}<div>{{ cves.included|tr }}</div>{% endif %}
+{% if cves.to_decide %}<div><strong>{% translate "To decide" %}</strong>{% colon %} {{ cves.to_decide|tr }}{% if user.is_admin %} <a href="{% url 'nvdproduct_match' row.component_id %}" aria-label="{% blocktranslate with component=row.component %}Choose the products of {{ component }}{% endblocktranslate %}">{% translate "Choose" %}</a>{% endif %}</div>{% endif %}

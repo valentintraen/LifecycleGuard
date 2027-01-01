@@ -1,0 +1,17 @@
+{% extends "pages/form.html" %}
+{% block fields %}{{ form.non_field_errors }}
+  <div>{{ form.name.as_field_group }}</div>
+  <fieldset class="colors"><legend>{% translate "Color" %}</legend>{{ form.color.errors }}
+    {% for radio in form.color %}<label for="{{ radio.id_for_label }}">{{ radio.tag }} <span class="tag {{ radio.data.value }}">{{ radio.choice_label|tr }}</span></label>
+    {% endfor %}
+  </fieldset>
+  <div>{{ form.expression.as_field_group }}</div>
+  {% if is_preview %}<input type="hidden" name="checked" value="{{ expression }}">
+  <section class="preview" aria-labelledby="preview">
+    <h2 id="preview">{% translate "Nothing is saved yet: check the servers" %}</h2>
+    <p>{% if expression %}{% translate "Names that match" %}{% colon %} <strong>{{ found|length }}</strong>.{% else %}{% translate "Without an expression, only a person gives this tag." %}{% endif %}{% if not found and expression %} {% translate "The servers added later can match." %}{% endif %}</p>
+    {% include "inventory/names.html" with title="Would get this tag" names=gained %}
+    {% include "inventory/names.html" with title="Would lose this tag" names=lost %}
+    {% if uses %}<p class="warning">{% blocktranslate with uses=uses|tr_names %}This tag limits: {{ uses }}. They will follow this change. A notification also tells what is already known about a server that gets the tag.{% endblocktranslate %}</p>{% endif %}
+  </section>{% endif %}{% endblock %}
+{% block save %}<button>{% if is_preview %}{% translate "Save this tag" %}{% else %}{% translate "Save" %}{% endif %}</button>{% endblock %}

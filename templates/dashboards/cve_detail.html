@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block title %}{{ cve }}{% endblock %}
+{% block heading %}{{ cve }}{% endblock %}
+{% block content %}
+{% if is_exploited %}<p class="warning"><strong>{% translate "Known to be exploited." %}</strong> {% translate "Attackers use it." %}</p>{% elif is_exploited is None %}<p>{% translate "It is not known if this CVE is exploited." %}</p>{% endif %}
+<dl>
+  <dt>{% translate "Priority" %}</dt><dd>{% include "scores/priority.html" %}</dd>
+  <dt>{% translate "Severity" %}</dt><dd>{% if severity == "unknown" %}{% translate "Not known" %}{% colon %} {% if priority.is_unreadable %}{% translate "the CVSS score could not be read" %}{% else %}{% translate "no CVSS score" %}{% endif %}{% else %}{{ severity|tr|capfirst }}{% endif %}</dd>
+  {% if published %}<dt>{% translate "Published" %}</dt><dd>{% blocktranslate with published_at=published.published_at|date:"Y-m-d" modified_at=published.modified_at|date:"Y-m-d" %}{{ published_at }}, changed on {{ modified_at }}{% endblocktranslate %}</dd>
+  <dt>{% translate "Description" %}</dt><dd>{% if is_rejected %}<div><strong>{% translate "This CVE was rejected." %}</strong></div>{% endif %}{% if published.description %}{{ description|linebreaksbr }}<div class="helptext">{% translate "CVE Program, © The MITRE Corporation:" %} <a href="{{ cve_terms }}" rel="noreferrer">{% translate "terms of use" %}</a></div>{% else %}{% translate "The NVD gives none, or it could not be read." %}{% endif %}</dd>
+  {% else %}<dt>{% translate "Description" %}</dt><dd>{% translate "The data of the NVD that was imported does not contain this CVE." %}</dd>{% endif %}
+  <dt>{% translate "Public page" %}</dt><dd><a href="{{ nvd_page }}" rel="noreferrer">{% blocktranslate %}{{ cve }} at the NVD{% endblocktranslate %}</a> <span class="helptext">{% translate "The site then knows your public address and this CVE." %}</span></dd>
+</dl>
+{% include "scores/data_status.html" %}
+<h2>{% translate "What to do" %}</h2>
+{% if places %}
+{% if not to_treat %}<p>{% translate "Nothing for now: a person decided that every version found is not concerned." %}</p>{% endif %}
+{% if unverified %}<p class="warning">{% translate "Marked as not concerned, but" %} <strong>{% blocktranslate count unverified=unverified %}not verified on {{ unverified }} server{% plural %}not verified on {{ unverified }} servers{% endblocktranslate %}</strong>{% colon %} {% blocktranslate count number=unverified %}it got this version after the decision, or the author did not see it.{% plural %}they got this version after the decision, or the author did not see them.{% endblocktranslate %}</p>{% endif %}
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Component" %}</th><th role="columnheader" scope="col">{% translate "Version" %}</th><th role="columnheader" scope="col">{% translate "Result" %}</th><th role="columnheader" scope="col">{% translate "Action" %}</th><th role="columnheader" scope="col">{% translate "Servers" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for place in places %}<tr role="row"><th role="rowheader" data-label="{% translate "Component" %}" scope="row"><a href="{% url 'software_detail' place.component.pk %}">{{ place.component }}</a></th><td role="cell" data-label="{% translate "Version" %}">{{ place.item.entry.row.full_version }}<div class="helptext">{{ place.item.entry.row.get_origin_display|tr }}{% colon %} {{ place.item.entry.row.name }}</div></td><td role="cell" data-label="{% translate "Result" %}">{{ place.item.found.label|tr }}{% if place.item.found.is_unimportant %}<div class="helptext">{% translate "Unimportant for the distribution" %}</div>{% endif %}{% if place.item.found.is_apart and not place.item.mark %}<div class="helptext">{% translate "Counted apart, kernel without a known package" %}</div>{% endif %}</td><td role="cell" data-label="{% translate "Action" %}" class="reason">{% if place.item.mark %}<strong>{% translate "Marked as not concerned" %}</strong> {% blocktranslate with author_name=place.item.mark.author_name|person created_at=place.item.mark.created_at|date:"Y-m-d" reason=place.item.mark.reason %}by {{ author_name }} on {{ created_at }}: {{ reason }}{% endblocktranslate %}{% else %}{{ place.item.action|tr }}{% endif %}{% if place.item.remark %}<div class="helptext">{{ place.item.remark|tr }}</div>{% endif %}{% for text in place.item.entry.doubts %}<div class="helptext">{{ text|tr }}</div>{% endfor %}</td><td role="cell" data-label="{% translate "Servers" %}">{{ place.servers }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<h2>{% blocktranslate %}Servers concerned: {{ concerned }}{% endblocktranslate %}</h2>
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Server" %}</th><th role="columnheader" scope="col">{% translate "Component" %}</th><th role="columnheader" scope="col">{% translate "Version" %}</th><th role="columnheader" scope="col">{% translate "Result" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for row in rows %}<tr role="row"><th role="rowheader" data-label="{% translate "Server" %}" scope="row"><a href="{% url 'server_detail' row.server.pk %}">{{ row.server }}</a>{% include "inventory/decommissioned.html" with server=row.server %}{% if row.is_old %}<div class="helptext">{% translate "Not collected for more than 3 days: it may have changed" %}</div>{% endif %}</th><td role="cell" data-label="{% translate "Component" %}">{{ row.component }}</td><td role="cell" data-label="{% translate "Version" %}">{{ row.item.entry.row.full_version }}</td><td role="cell" data-label="{% translate "Result" %}">{% if row.item.mark %}{% translate "Marked as not concerned" %}{% if row.is_unverified %}, <strong>{% translate "not verified on this server" %}</strong>{% endif %}{% else %}{{ row.item.found.label|tr }}{% if row.item.found.is_unimportant %}<div class="helptext">{% translate "Unimportant for the distribution" %}</div>{% endif %}{% endif %}{% if row.item.found.is_apart and not row.item.mark %}<div class="helptext">{% translate "Counted apart, kernel without a known package" %}</div>{% endif %}{% if row.installation %} <a href="{% url 'installation_cves' row.installation %}" aria-label="{% blocktranslate with component=row.component server=row.server %}CVEs of {{ component }} on {{ server }}{% endblocktranslate %}">{% translate "CVEs of this version" %}</a>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "pages.html" %}
+{% else %}<p>{% translate "This CVE was not found in the versions that were checked. That is not enough to say that no server is concerned: see below." %}</p>{% endif %}
+{% if decommissioned %}<section aria-labelledby="decommissioned"><h2 id="decommissioned">{% blocktranslate with number=decommissioned|length %}Also on decommissioned servers, not counted: {{ number }}{% endblocktranslate %}</h2>
+<p>{% translate "It is not fixed there: these servers are no longer contacted." %}</p>
+<ul>{% for server in decommissioned %}<li><a href="{% url 'server_detail' server.pk %}">{{ server }}</a>{% include "inventory/decommissioned.html" %}</li>{% endfor %}</ul></section>{% endif %}
+<h2 id="unknown">{% translate "Where nothing is known" %}</h2>
+{% if unknown %}<p>{% translate "These versions of the same components can have this CVE." %}</p>
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Component" %}</th><th role="columnheader" scope="col">{% translate "Version" %}</th><th role="columnheader" scope="col">{% translate "Why" %}</th><th role="columnheader" scope="col">{% translate "Servers" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for item in unknown %}<tr role="row"><th role="rowheader" data-label="{% translate "Component" %}" scope="row"><a href="{% url 'software_detail' item.component.pk %}">{{ item.component }}</a></th><td role="cell" data-label="{% translate "Version" %}">{{ item.row.full_version }}</td><td role="cell" data-label="{% translate "Why" %}" class="reason">{% for text in item.why %}<div>{{ text|tr }}</div>{% endfor %}</td><td role="cell" data-label="{% translate "Servers" %}">{% if item.servers|length > 5 %}<details><summary>{% blocktranslate with number=item.servers|length %}{{ number }} servers{% endblocktranslate %}</summary>{% endif %}{% for server in item.servers %}<div><a href="{% url 'server_detail' server.pk %}">{{ server }}</a>{% include "inventory/decommissioned.html" with server=server %}</div>{% endfor %}{% if item.servers|length > 5 %}</details>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>{% endif %}
+<ul>
+  {% for server, names in undetermined %}<li><a href="{% url 'server_detail' server.pk %}">{{ server }}</a>{% include "inventory/decommissioned.html" with server=server %}{% colon %} {% blocktranslate with names=names|join:", " %}the last collection could not determine {{ names }}.{% endblocktranslate %}</li>
+  {% endfor %}{% if undetermined_total %}<li>{% blocktranslate %}Servers whose last collection could not determine some components, of any kind: {{ undetermined_total }}.{% endblocktranslate %}</li>{% endif %}
+  {% if outdated %}<li>{% blocktranslate %}Servers collected before the last change of the catalog, where a new software was perhaps not looked for: {{ outdated }}.{% endblocktranslate %}</li>{% endif %}
+  {% if aside %}<li>{% include "dashboards/aside.html" %}{% if aside_here %}{% blocktranslate with number=aside_here.components servers=aside_here.servers %}Among them, for the software that has this CVE: {{ number }} (servers: {{ servers }}).{% endblocktranslate %}{% endif %}</li>{% endif %}
+  {% if unchecked %}<li><a href="{% url 'software_list' %}?cves=unchecked">{% translate "Versions that are not checked, or not completely" %}</a>, {% blocktranslate %}for any component: {{ unchecked }}.{% endblocktranslate %}</li>{% endif %}
+  {% if late %}<li><a href="{% url 'server_list' %}?seen=late">{% translate "Servers never collected, or not for more than 3 days" %}</a>{% colon %} {% blocktranslate %}{{ late }}. Their software may be different.{% endblocktranslate %}</li>{% endif %}
+  {% if suspended %}<li>{% blocktranslate %}Suspended servers: {{ suspended }}. They are not collected any more, and their software may be different.{% endblocktranslate %}</li>{% endif %}
+  {% if decommissioned_unsure %}<li><a href="{% url 'server_list' %}?status=decommissioned">{% translate "Decommissioned servers" %}</a>{% colon %} {% blocktranslate count decommissioned_unsure=decommissioned_unsure %}{{ decommissioned_unsure }} other where this CVE cannot be excluded: some of its software was never compared or determined.{% plural %}{{ decommissioned_unsure }} others where this CVE cannot be excluded: some of their software was never compared or determined.{% endblocktranslate %}</li>{% endif %}
+  <li>{% translate "The software that is not in the catalog, the libraries, and the code that a software contains are not detected." %}</li>
+</ul>
+{% endblock %}

@@ -1,0 +1,50 @@
+[project]
+name = "lifecycleguard"
+version = "1.0.0"
+description = "End-of-life and CVE tracking for the software installed on your servers"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.12"
+dependencies = [
+    "cryptography>=46",
+    "django>=5.2,<5.3",
+    "gunicorn>=27",
+    "paramiko>=4",
+    "psycopg[binary]>=3.3",
+    "whitenoise>=6.9",
+    "xlsxwriter>=3.2",
+]
+
+[dependency-groups]
+audit = [
+    "pip-audit>=2.10",
+]
+dev = [
+    "babel>=2.19.0",
+    "pgserver>=0.1.4",
+    "playwright==1.66.1",
+    "pytest>=9",
+    "pytest-django>=4.14",
+    "ruff>=0.17",
+]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+DJANGO_SETTINGS_MODULE = "config.settings_dev"
+testpaths = ["tests"]
+# They need a browser: uv run pytest tests/browser
+norecursedirs = ["browser", ".*"]
+
+[tool.ruff]
+line-length = 100
+extend-exclude = ["migrations"]
+extend-include = [".githooks/pre-push"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "DJ"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*" = ["S"]
+".githooks/*" = ["S603", "S607"]  # runs git, without a shell

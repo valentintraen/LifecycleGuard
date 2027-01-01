@@ -1,0 +1,1 @@
+<div class="helptext">{% blocktranslate with author=source.author|person confirmed_at=source.confirmed_at|date:"Y-m-d" %}Dates entered by {{ author }} on {{ confirmed_at }}{% endblocktranslate %}{% if source.origin %}. {% translate "Source" %}{% colon %} {% include "lifecycle/origin.html" with item=source %}{% endif %}</div>

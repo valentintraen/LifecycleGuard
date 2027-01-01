@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{% blocktranslate %}Delete {{ name }}?{% endblocktranslate %}{% endblock %}
+{% block heading %}{% blocktranslate %}Delete {{ name }}?{% endblocktranslate %}{% endblock %}
+{% block content %}
+{% if error %}<ul class="errorlist" role="alert"><li>{{ error|tr }}</li></ul>{% endif %}
+<p>{{ consequence|tr }}</p>
+<form method="post">
+  {% csrf_token %}
+  <button class="danger">{% translate "Delete" %}</button> <a href="{% url list_url %}">{% translate "Cancel" %}</a>
+</form>
+{% endblock %}

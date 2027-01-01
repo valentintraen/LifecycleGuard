@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block title %}{% blocktranslate %}Token of {{ token }}{% endblocktranslate %}{% endblock %}
+{% block heading %}{% blocktranslate %}Token of {{ token }}{% endblocktranslate %}{% endblock %}
+{% block content %}
+<p class="warning"><strong>{% translate "Copy it now: it is never displayed again." %}</strong> {% translate "Keep it as a password: whoever has it has its rights." %}</p>
+<p><label for="secret">{% translate "Token" %}</label><input id="secret" type="text" readonly value="{{ secret }}" autocomplete="off" spellcheck="false"></p>
+<p>{% translate "It is sent with each request, in the header" %} <code>Authorization: Bearer &lt;token&gt;</code>.</p>
+<p><a class="button" href="{% url 'token_list' %}">{% translate "I have copied it" %}</a></p>
+{% endblock %}

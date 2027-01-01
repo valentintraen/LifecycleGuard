@@ -1,0 +1,13 @@
+{% extends "pages/form.html" %}
+{% block fields %}
+{% if form.is_stored %}<p>{% translate "Stored address" %}{% colon %} <strong>{{ form.stored_place }}</strong>, {% translate "without its path. An address, headers or a secret whose field is left empty are kept." %}</p>{% endif %}
+<details>
+  <summary>{% translate "Messages for the usual tools" %}</summary>
+  <ul>
+    <li>{% translate "Slack, Mattermost, Rocket.Chat, Google Chat" %}{% colon %} <code>{% templatetag openbrace %}"text": "{% templatetag openvariable %} title {% templatetag closevariable %}\n{% templatetag openvariable %} text {% templatetag closevariable %}"{% templatetag closebrace %}</code></li>
+    <li>{% translate "Discord" %}{% colon %} <code>{% templatetag openbrace %}"content": "{% templatetag openvariable %} title {% templatetag closevariable %}\n{% templatetag openvariable %} url {% templatetag closevariable %}"{% templatetag closebrace %}</code> ({% translate "2,000 characters at most: without the text)" %}</li>
+    <li>{% translate "ntfy: text format," %} <code>{% templatetag openvariable %} title {% templatetag closevariable %}</code></li>
+  </ul>
+</details>
+{{ form }}
+{% endblock %}

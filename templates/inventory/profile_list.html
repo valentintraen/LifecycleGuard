@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}{% translate "SSH profiles" %}{% endblock %}
+{% block heading %}{% translate "SSH profiles" %}{% endblock %}
+{% block content %}
+<p><a class="button" href="{% url 'profile_create' %}">{% translate "Add an SSH profile" %}</a></p>
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Name" %}</th><th role="columnheader" scope="col">{% translate "Username" %}</th><th role="columnheader" scope="col">{% translate "Authentication" %}</th><th role="columnheader" scope="col">{% translate "Servers" %}</th><th role="columnheader" scope="col">{% translate "Actions" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for profile in profiles %}
+    <tr role="row">
+      <th role="rowheader" data-label="{% translate "Name" %}" scope="row">{{ profile.name }}</th>
+      <td role="cell" data-label="{% translate "Username" %}">{{ profile.username }}</td>
+      <td role="cell" data-label="{% translate "Authentication" %}">{{ profile.get_auth_type_display|tr }}</td>
+      <td role="cell" data-label="{% translate "Servers" %}">{{ profile.server_count }}{% if profile.decommissioned_count %}<div class="helptext">{% blocktranslate with number=profile.decommissioned_count %}Decommissioned servers, not counted: {{ number }}{% endblocktranslate %}</div>{% endif %}</td>
+      <td role="cell" data-label="{% translate "Actions" %}"><a href="{% url 'profile_edit' profile.pk %}" aria-label="{% blocktranslate with name=profile.name %}Edit {{ name }}{% endblocktranslate %}">{% translate "Edit" %}</a> <a href="{% url 'profile_delete' profile.pk %}" aria-label="{% blocktranslate with name=profile.name %}Delete {{ name }}{% endblocktranslate %}">{% translate "Delete" %}</a></td>
+    </tr>
+  {% empty %}
+    <tr role="row"><td role="cell" colspan="5">{% translate "No SSH profile yet." %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{% blocktranslate %}Product of {{ component }}{% endblocktranslate %}{% endblock %}
+{% block heading %}{% blocktranslate %}Product of {{ component }}{% endblocktranslate %}{% endblock %}
+{% block content %}
+{% include "lifecycle/data_status.html" %}
+{% if match %}<p>{% if match.is_automatic %}{% blocktranslate with reason=match.reason|tr %}Chosen automatically: {{ reason }}.{% endblocktranslate %}{% else %}{% translate "Chosen by a person." %}{% endif %}</p>{% endif %}
+{% if suggestions %}
+<h2>{% translate "Suggestions" %}</h2>
+<ul>{% for product, reason in suggestions %}<li><a href="?product={{ product.name|urlencode }}">{{ product.label }}</a> <span class="helptext">{{ reason|tr }}</span></li>{% endfor %}</ul>
+{% endif %}
+<form method="post">
+  {% csrf_token %}
+  {{ form }}
+  <button>{% translate "Save" %}</button> <a href="{% url 'eol_list' %}">{% translate "Cancel" %}</a>
+</form>
+{% if not is_product_chosen or component.manual_dates.all %}
+<h2>{% translate "Versions entered by a person" %}</h2>
+<p>{% translate "They are listed on the page of" %} <a href="{% url 'software_detail' component.pk %}">{{ component }}</a>. {% translate "For a component that endoflife.date does not know." %} {% if is_product_chosen %}{% translate "They are not used while a product is chosen." %}{% else %}{% translate "A package of the distribution still follows its system." %}{% endif %}</p>
+{% if component.manual_dates.all %}
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Version" %}</th><th role="columnheader" scope="col">{% translate "Released" %}</th><th role="columnheader" scope="col">{% translate "End of life" %}</th><th role="columnheader" scope="col">{% translate "Source" %}</th><th role="columnheader" scope="col">{% translate "Entered" %}</th><th role="columnheader" scope="col">{% translate "Action" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for item in component.manual_dates.all %}
+    <tr role="row"><th role="rowheader" data-label="{% translate "Version" %}" scope="row">{{ item.version }}</th><td role="cell" data-label="{% translate "Released" %}" class="date">{{ item.release_date|date:"Y-m-d"|default:_("Not known") }}</td><td role="cell" data-label="{% translate "End of life" %}" class="date">{{ item.eol_date|date:"Y-m-d"|default:_("Not known") }}</td><td role="cell" data-label="{% translate "Source" %}">{% include "lifecycle/origin.html" %}</td><td role="cell" data-label="{% translate "Entered" %}">{{ item.author|person }}, {{ item.entered_at|date:"Y-m-d" }}</td><td role="cell" data-label="{% translate "Action" %}"><a href="{% url 'eol_date_add' component.pk %}?version={{ item.version|urlencode:'' }}" aria-label="{% blocktranslate with version=item.version %}Change {{ version }}{% endblocktranslate %}">{% translate "Change" %}</a> <form method="post" action="{% url 'eol_date_delete' item.pk %}">{% csrf_token %}<button class="link" aria-label="{% blocktranslate with version=item.version %}Remove {{ version }}{% endblocktranslate %}">{% translate "Remove" %}</button></form></td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+<p><a class="button" href="{% url 'eol_date_add' component.pk %}">{% translate "Add a version" %}</a></p>
+{% endif %}
+{% if shown %}
+<h2>{{ shown.label }}{% if not is_chosen %} ({% translate "not confirmed for this component)" %}{% endif %}</h2>
+<p>{% include "lifecycle/product_source.html" with product=shown %}</p>
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Cycle" %}</th><th role="columnheader" scope="col">{% translate "Released" %}</th><th role="columnheader" scope="col">{% translate "Last version" %}</th>{% for label in columns %}<th role="columnheader" scope="col">{{ label|tr }}</th>{% endfor %}</tr></thead>
+  <tbody role="rowgroup">
+  {% for row in cycles %}
+    <tr role="row"><th role="rowheader" data-label="{% translate "Cycle" %}" scope="row">{{ row.cycle }}</th><td role="cell" data-label="{% translate "Released" %}" class="date">{{ row.cycle.release_date|date:"Y-m-d" }}</td><td role="cell" data-label="{% translate "Last version" %}">{% include "lifecycle/latest.html" with latest=row.cycle.latest date=row.cycle.latest_date %}</td>{% for label, phase in row.phases %}<td role="cell" data-label="{{ label|tr }}" class="date">{% include "lifecycle/phase.html" %}</td>{% endfor %}</tr>
+  {% empty %}
+    <tr role="row"><td role="cell" colspan="6">{% translate "No cycle." %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,3 @@
+{# No JavaScript. In a form with other fields, `buttons`: the page keeps what is already entered. #}
+<div class="selection">{% if buttons %}<button name="select" value="all" class="link" formnovalidate>{% translate "Select all" %}</button> <button name="select" value="none" class="link" formnovalidate>{% translate "Select none" %}</button>
+{% else %}<a href="{% querystring select="all" %}">{% translate "Select all" %}{% if on_page %} {% translate "on this page" %}{% endif %}</a> <a href="{% querystring select="none" %}">{% translate "Select none" %}</a> <span class="helptext">{% translate "Before changing a box: the page is displayed again." %}</span>{% endif %}</div>

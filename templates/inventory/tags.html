@@ -1,0 +1,2 @@
+{# tags: those of a server. The name is always written: the color alone says nothing. #}
+{% for tag in tags %}<a class="tag {{ tag.color }}" href="{% url 'server_list' %}?tag={{ tag.pk }}">{{ tag }}</a> {% empty %}<span class="helptext">{% translate "None" %}</span>{% endfor %}

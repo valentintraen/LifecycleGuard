@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}{% translate "CVEs" %}{% endblock %}
+{% block heading %}{% translate "CVEs" %}{% endblock %}
+{% block content %}
+{% include "scores/data_status.html" %}
+{% if gaps %}<section class="warning" aria-labelledby="gaps"><h2 id="gaps">{% translate "Some CVEs can be missing from this list" %}</h2>
+<ul>
+  {% if gaps.is_empty %}<li>{% translate "No version of any software is known for this selection: nothing was compared." %}</li>{% endif %}
+  {% if gaps.is_unchecked %}<li><a href="{% url 'software_list' %}?cves=unchecked">{% translate "Some versions are not checked, or not completely" %}</a>.</li>{% endif %}
+  {% if gaps.missing %}<li>{% include "dashboards/missing_numbers.html" with missing=gaps.missing after=" " %}</li>{% endif %}
+  {% if gaps.is_only_fixed %}<li>{% translate "For the systems of the Red Hat family, the CVEs without a fix are not published by their database." %}</li>{% endif %}
+</ul></section>{% endif %}
+{% include "dashboards/aside.html" with aside=gaps.missing.aside %}
+{% if exploited_unknown %}<p class="warning">{% blocktranslate count exploited_unknown=exploited_unknown %}It is not known if {{ exploited_unknown }} other open CVE is exploited.{% plural %}It is not known if {{ exploited_unknown }} other open CVEs are exploited.{% endblocktranslate %}</p>{% endif %}
+{% include "dashboards/filter_form.html" %}
+{% include "dashboards/left_out.html" %}
+{% if is_apart %}<p class="warning"><strong>{% translate "This list only has the CVEs of the kernels without a known package." %}</strong> {% include "exemptions/apart.html" %}</p>
+{% elif apart %}<p class="warning"><strong><a href="{{ apart_url }}">{% blocktranslate %}CVEs counted apart: {{ apart }}{% endblocktranslate %}</a></strong> {% translate "They have what you asked for, and are not in this list nor in its numbers." %} {% include "exemptions/apart.html" %}</p>{% endif %}
+{% if split %}<p class="warning"><strong>{% blocktranslate %}Open CVEs that are also counted apart on other servers: {{ split }}.{% endblocktranslate %}</strong> {% translate "They are in the list of the open CVEs, and their line gives the number of these servers." %}</p>{% endif %}
+<ul class="tiles">
+  <li class="tile accent"><span>{% if is_apart %}{% translate "CVEs counted apart" %}{% else %}{% translate "Open CVEs" %}{% endif %}</span>{% if gaps.is_empty %}<strong class="words">{% translate "Unknown" %}</strong>{% else %}<strong>{{ page.paginator.count }}</strong>{% endif %}<span class="helptext">{% translate "for this selection" %}{% if gaps %}, {% translate "some can be missing" %}{% endif %}{% if apart and not is_apart %}. <strong>{% blocktranslate %}CVEs counted apart: {{ apart }}{% endblocktranslate %}</strong>{% endif %}</span></li>
+  <li class="tile accent"><span>{% translate "Last 24 hours" %}</span>{% if gaps.is_empty %}<strong class="words">{% translate "Unknown" %}</strong>{% else %}<strong>{{ recent }}</strong>{% endif %}<span class="helptext">{% translate "found for the first time on a version" %}{% if apart and not is_apart %}. {% translate "The CVEs counted apart are not included." %}{% endif %}</span></li>
+  <li class="tile p1"><span>{% translate "Known to be exploited" %}</span>{% if gaps.is_empty %}<strong class="words">{% translate "Unknown" %}</strong>{% else %}<strong>{{ exploited }}</strong>{% endif %}<span class="helptext">{% if not_known_here %}{% blocktranslate count not_known_here=not_known_here %}not known for {{ not_known_here }} other{% plural %}not known for {{ not_known_here }} others{% endblocktranslate %}{% elif gaps %}{% translate "among those that were found" %}{% else %}{% translate "according to the CISA" %}{% endif %}</span></li>
+</ul>
+<div class="panels">
+<section class="panel"><h2>{% translate "By severity (CVSS)" %}</h2>
+{% include "charts/share.html" with chart=by_severity unit="CVEs" empty="Nothing to display for this selection." %}
+</section>
+<section class="panel"><h2>{% translate "By priority" %}</h2>
+{% include "charts/share.html" with chart=by_priority unit="CVEs" empty="Nothing to display for this selection." %}
+</section>
+<section class="panel full"><h2>{% translate "By the day when they were found" %}</h2>
+<p class="helptext">{% translate "Last 30 days." %}{% if apart and not is_apart %} {% translate "The CVEs counted apart are not included." %}{% endif %}</p>
+{% include "charts/columns.html" with chart=first_seen empty="None was found in the last 30 days." %}
+</section>
+</div>
+<details class="explain"><summary>{% translate "How is the priority computed?" %}</summary>
+<p>{% translate "The severity (CVSS) says how much damage a CVE can do. EPSS says how likely it is to be used in the next 30 days: a CVE that is severe but never used can wait." %}</p>
+<dl>{% for priority, text in explanation %}<dt><span class="badge {{ priority.tone }}">{{ priority.label|tr }}</span></dt><dd>{{ text|tr }}</dd>{% endfor %}</dl></details>
+{% if not is_apart %}<p>{% blocktranslate count count=page.paginator.count %}{{ count }} open CVE.{% plural %}{{ count }} open CVEs.{% endblocktranslate %} {% translate "The CVEs marked as not concerned are not in this list, nor those that a distribution considers unimportant, unless they are known to be exploited." %}{% if unimportant_unknown %} {% blocktranslate %}Unimportant for the distribution, without knowing if they are exploited: {{ unimportant_unknown }}.{% endblocktranslate %}{% endif %}{% if apart and not is_apart %} <strong>{% blocktranslate %}CVEs counted apart: {{ apart }}{% endblocktranslate %}</strong>{% endif %}</p>{% endif %}
+{% include "dashboards/export.html" with table="cves" %}
+{% include "pages/sorted.html" %}
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "CVE" %}</th>{% sort_header "priority" %}{% sort_header "severity" %}<th role="columnheader" scope="col">{% translate "Result" %}</th><th role="columnheader" scope="col">{% translate "Components" %}</th>{% sort_header "first" %}{% sort_header "servers" %}</tr></thead>
+  <tbody role="rowgroup">
+  {% for row in page %}<tr role="row"><th role="rowheader" data-label="{% translate "CVE" %}" scope="row" class="date"><a href="{% url 'cve_detail' row.cve %}">{{ row.cve }}</a>{% if row.found.is_exploited %}<div><strong>{% translate "Known to be exploited" %}</strong></div>{% endif %}{% if row.is_new %}<div class="helptext">{% translate "New" %}</div>{% endif %}</th><td role="cell" data-label="{% translate "Priority" %}">{% include "scores/priority.html" with priority=row.found.priority no_cvss=1 %}</td><td role="cell" data-label="{% translate "Severity" %}">{% include "charts/gauge.html" with score=row.found.priority.cvss key=row.severity label=row.severity_label is_cvss_2=row.found.priority.is_cvss_2 %}</td><td role="cell" data-label="{% translate "Result" %}">{% for label in row.results %}<div>{{ label|tr }}</div>{% endfor %}</td><td role="cell" data-label="{% translate "Components" %}">{% for component, version in row.components %}<div><a href="{% url 'software_detail' component.pk %}">{{ component }}</a> {{ version }}</div>{% endfor %}</td><td role="cell" data-label="{% translate "First seen (UTC)" %}" class="date">{% if row.first_at %}{{ row.first_at|date:"Y-m-d" }}{% else %}{% translate "Unknown" %}{% endif %}</td><td role="cell" data-label="{% translate "Servers" %}">{% url "cve_detail" row.cve as more %}{% include "dashboards/server_names.html" with servers=row.places %}{% if row.apart_servers %}<div><a href="{% url "cve_detail" row.cve %}">{% blocktranslate count number=row.apart_servers|length %}Counted apart on {{ number }} other server{% plural %}Counted apart on {{ number }} other servers{% endblocktranslate %}</a></div>{% endif %}</td></tr>
+  {% empty %}<tr role="row"><td role="cell" colspan="7">{% if gaps %}{% translate "No CVE that was found matches, but some can be missing." %}{% elif is_apart %}{% translate "No CVE counted apart matches." %}{% elif apart %}{% translate "Only CVEs counted apart match." %}{% else %}{% translate "No open CVE matches." %}{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "pages.html" %}
+{% endblock %}

@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ component }}{% endblock %}
+{% block heading %}{{ component }}{% endblock %}
+{% block content %}
+{% if not component.is_active %}<p class="warning">{% translate "This component is inactive: it is no longer searched for, and what is displayed may have changed." %}</p>{% endif %}
+{% if not_known %}<section class="warning" aria-labelledby="not-known"><h2 id="not-known">{% blocktranslate with number=not_known|length %}Servers where it is not known: {{ number }}{% endblocktranslate %}</h2>
+<details><summary>{% translate "Show them" %}</summary><ul>{% for server, why in not_known %}<li><a href="{% url 'server_detail' server.pk %}">{{ server }}</a>{% include "inventory/decommissioned.html" with server=server %}{% colon %} {{ why|tr }}</li>{% endfor %}</ul></details></section>{% endif %}
+{% if aside %}<details><summary>{% blocktranslate with number=aside|length %}Servers without any sign of its presence, set aside, not verified: {{ number }}{% endblocktranslate %}</summary><p>{% translate "This does not say that it is absent." %}</p><ul>{% for server in aside %}<li><a href="{% url 'server_detail' server.pk %}">{{ server }}</a>{% include "inventory/decommissioned.html" with server=server %}</li>{% endfor %}</ul></details>{% endif %}
+{% if decommissioned %}<details><summary>{% blocktranslate with number=decommissioned|length %}Also on decommissioned servers, not counted: {{ number }}{% endblocktranslate %}</summary><ul>{% for server in decommissioned %}<li><a href="{% url 'server_detail' server.pk %}">{{ server }}</a>{% include "inventory/decommissioned.html" %}</li>{% endfor %}</ul></details>{% endif %}
+{% if decommissioned_unsure %}<details><summary>{% blocktranslate with number=decommissioned_unsure|length %}Decommissioned servers where it is not known: {{ number }}{% endblocktranslate %}</summary><ul>{% for server in decommissioned_unsure %}<li><a href="{% url 'server_detail' server.pk %}">{{ server }}</a>{% include "inventory/decommissioned.html" %}</li>{% endfor %}</ul></details>{% endif %}
+{% if not versions %}<p>{% if decommissioned or decommissioned_unsure %}{% translate "No server in service is known to have this component." %}{% else %}{% translate "No collection found this component." %}{% endif %}</p>
+{% if cycles and not cycles.0.eol.source.is_manual %}{% include "lifecycle/data_status.html" %}{% endif %}
+{% include "dashboards/cycles.html" %}
+{% else %}
+{% include "lifecycle/data_status.html" %}
+{% include "scores/data_status.html" %}
+<h2>{% blocktranslate with number=versions|length %}Versions in use: {{ number }}{% endblocktranslate %}</h2>
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Version" %}</th><th role="columnheader" scope="col">{% translate "End of life" %}</th><th role="columnheader" scope="col">{% translate "CVEs" %}</th><th role="columnheader" scope="col">{% translate "Servers" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for version in versions %}<tr role="row"><th role="rowheader" data-label="{% translate "Version" %}" scope="row"><strong>{{ version.version }}</strong></th><td role="cell" data-label="{% translate "End of life" %}" class="eol">{% include "lifecycle/state.html" with eol=version.eol %}</td><td role="cell" data-label="{% translate "CVEs" %}" class="cves">{% include "dashboards/version_cves.html" %}{% if version.found %}<div><a href="{% url 'cve_list' %}?component={{ component.pk }}&amp;version=%3D{{ version.version|urlencode:'' }}">{% blocktranslate with version=version.version %}Open CVEs of {{ version }}{% endblocktranslate %}</a></div>{% endif %}{% if version.apart %}<div><a href="{% url 'cve_list' %}?counted=apart&amp;component={{ component.pk }}&amp;version=%3D{{ version.version|urlencode:'' }}">{% blocktranslate with version=version.version %}CVEs counted apart of {{ version }}{% endblocktranslate %}</a></div>{% endif %}</td><td role="cell" data-label="{% translate "Servers" %}">{{ version.servers|length }}{% if version.old_servers %}<div class="helptext">{% blocktranslate with number=version.old_servers|length %}{{ number }} not collected for more than 3 days{% endblocktranslate %}</div>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "dashboards/cycles.html" %}
+<h2>{% blocktranslate with count=page.paginator.count %}Where it is installed: {{ count }}{% endblocktranslate %}</h2>
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Server" %}</th><th role="columnheader" scope="col">{% translate "Full version" %}</th><th role="columnheader" scope="col">{% translate "Origin" %}</th><th role="columnheader" scope="col">{% translate "End of life" %}</th><th role="columnheader" scope="col">{% translate "CVEs" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for item in page %}<tr role="row"><th role="rowheader" data-label="{% translate "Server" %}" scope="row"><a href="{% url 'server_detail' item.server.pk %}">{{ item.server }}</a>{% include "inventory/decommissioned.html" with server=item.server %}{% if item.is_old %}<div class="helptext">{% translate "Not collected for more than 3 days: it may have changed" %}</div>{% endif %}</th><td role="cell" data-label="{% translate "Full version" %}" class="long">{{ item.row.full_version }}</td><td role="cell" data-label="{% translate "Origin" %}" class="long">{{ item.row.get_origin_display|tr }}{% colon %} {{ item.row.name }}</td><td role="cell" data-label="{% translate "End of life" %}">{% include "dashboards/state.html" with state=item.eol.state %}{% if item.eol.date %} <span class="date">({{ item.eol.date|date:"Y-m-d" }})</span>{% endif %}</td><td role="cell" data-label="{% translate "CVEs" %}">{% include "dashboards/cves.html" with cves=item.entry doubts=item.entry.doubts is_unchecked=item.entry.is_unchecked only_fixed=item.entry.cves.only_fixed %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "pages.html" %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,11 @@
+/* The dark theme: base.html says when it applies, from the choice of the person or of the system. */
+:root {
+  --brand: var(--brand-orange-light);
+  --bg: #081a31; --panel: var(--brand-navy); --text: #e6eaf0; --muted: #a9b6c8; --line: #2f4a6e;
+  --field: #7d8fa8; --accent: #7db8f5; --on-accent: #081a31; --danger: #ff9d94;
+  --notice: #1d3a26; --warning: #45330f;
+  --red: #d9534f; --amber: #c98f2a; --green: #2f9e78; --blue: #4f8fd0; --pale: #3a5f96; --gray: #8593a8; --faint: #56677f;
+  --on-tone: #050f1d; --hover: #15345c; --shadow: none;
+}
+.theme .to-dark { display: none; }
+.theme .to-light { display: flex; }

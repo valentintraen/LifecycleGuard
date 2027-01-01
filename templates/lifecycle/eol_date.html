@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{% blocktranslate %}Version of {{ component }}{% endblocktranslate %}{% endblock %}
+{% block heading %}{% blocktranslate %}Version of {{ component }}{% endblocktranslate %}{% endblock %}
+{% block content %}
+<p>{% translate "These dates are displayed with your name. They replace what was already entered for the same version." %}</p>
+<form method="post">
+  {% csrf_token %}
+  {{ form }}
+  <button>{% translate "Save" %}</button> <a href="{% url 'eol_match' component.pk %}">{% translate "Cancel" %}</a>
+</form>
+{% endblock %}

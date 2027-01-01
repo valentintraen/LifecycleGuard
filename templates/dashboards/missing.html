@@ -1,0 +1,3 @@
+{# missing: services.Missing. What the page cannot contain. #}
+{% if missing %}<p class="warning">{% translate "Some versions can be missing." %}{% include "dashboards/missing_numbers.html" with before=" " %}</p>{% endif %}
+{% include "dashboards/aside.html" with aside=missing.aside %}

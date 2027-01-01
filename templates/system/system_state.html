@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{% translate "System state" %}{% endblock %}
+{% block heading %}{% translate "System state" %}{% endblock %}
+{% block content %}
+<p>{% translate "What LifecycleGuard needs to be right: what is too old or failed here can hide an end of life or a CVE. Times are in UTC." %} <a href="{{ request.get_full_path }}">{% translate "Refresh" %}</a></p>
+{% for title, rows in areas %}
+<h2>{{ title|tr }}</h2>
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Name" %}</th><th role="columnheader" scope="col">{% translate "State" %}</th><th role="columnheader" scope="col">{% translate "Last success" %}</th><th role="columnheader" scope="col">{% translate "Last failure" %}</th><th role="columnheader" scope="col">{% translate "Details" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for row in rows %}
+    <tr role="row">
+      <th role="rowheader" data-label="{% translate "Name" %}" scope="row">{% if row.page %}<a href="{% url row.page %}">{{ row.name|tr }}</a>{% else %}{{ row.name|tr }}{% endif %}</th>
+      <td role="cell" data-label="{% translate "State" %}"><span class="badge {{ row.tone }}">{{ row.label|tr }}</span></td>
+      <td role="cell" data-label="{% translate "Last success" %}" class="date">{{ row.succeeded_at|date:"Y-m-d H:i"|default:"—" }}</td>
+      <td role="cell" data-label="{% translate "Last failure" %}" class="date">{{ row.failed_at|date:"Y-m-d H:i"|default:"—" }}</td>
+      <td role="cell" data-label="{% translate "Details" %}">{% for text in row.details %}<div>{{ text|tr }}</div>{% empty %}—{% endfor %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endfor %}
+{% endblock %}

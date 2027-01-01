@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Users" %}{% endblock %}
+{% block heading %}{% translate "Users" %}{% endblock %}
+{% block content %}
+<p><a class="button" href="{% url 'user_create' %}">{% translate "Add a user" %}</a></p>
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Username" %}</th><th role="columnheader" scope="col">{% translate "Role" %}</th><th role="columnheader" scope="col">{% translate "Visible servers" %}</th><th role="columnheader" scope="col">{% translate "Status" %}</th><th role="columnheader" scope="col">{% translate "Last login (UTC)" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for account in users %}
+    <tr role="row">
+      <th role="rowheader" data-label="{% translate "Username" %}" scope="row"><a href="{% url 'user_edit' account.pk %}">{{ account.username }}</a></th>
+      <td role="cell" data-label="{% translate "Role" %}">{{ account.get_role_display|tr }}</td>
+      <td role="cell" data-label="{% translate "Visible servers" %}">{% if account.is_admin %}{% translate "All servers" %}{% else %}{% if account.pk in blind %}{% include "accounts/tags.html" with tags=account.tags.all is_blind=True %}{% else %}{% include "accounts/tags.html" with tags=account.tags.all %}{% endif %}{% endif %}</td>
+      <td role="cell" data-label="{% translate "Status" %}">{% if not account.is_active %}{% translate "Inactive" %}{% elif account.is_locked %}{% translate "Locked" %}{% elif account.must_change_password %}{% translate "Temporary password" %}{% else %}{% translate "Active" %}{% endif %}</td>
+      <td role="cell" data-label="{% translate "Last login (UTC)" %}">{{ account.last_login|date:"Y-m-d H:i"|default:_("Never") }}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p><a href="{% url 'user_deleted_list' %}">{% translate "Names of the deleted accounts" %}</a></p>
+{% endblock %}

@@ -1,0 +1,7 @@
+gpg-pubkey	(none)	ced7258b	6525146f	(none)
+openssl-libs	1	1.1.1k	18.el8_6	openssl-1.1.1k-18.el8_6.src.rpm
+gpg-pubkey	(none)	3abb34f8	5ffd890e	(none)
+tzdata	(none)	2026f	1.el8_10	tzdata-2026f-1.el8_10.src.rpm
+bash	(none)	4.4.20	6.el8_10	bash-4.4.20-6.el8_10.src.rpm
+shadow-utils	2	4.6	23.el8_10	shadow-utils-4.6-23.el8_10.src.rpm
+hostname	(none)	3.20	6.el8	hostname-3.20-6.el8.src.rpm

@@ -1,0 +1,25 @@
+name: Idea
+description: A need that LifecycleGuard does not answer
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This page is public.** Write no secret, name of a server, internal address or name of an organization.
+  - type: textarea
+    id: need
+    attributes: { label: What you need to do, description: "The question that you cannot answer today, more than the solution" }
+    validations: { required: true }
+  - type: textarea
+    id: today
+    attributes: { label: How you do it today }
+  - type: textarea
+    id: idea
+    attributes: { label: What you imagine }
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: Before sending
+      options:
+        - label: Nothing here names a real server, an internal address or an organization.
+          required: true

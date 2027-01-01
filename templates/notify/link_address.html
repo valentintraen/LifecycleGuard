@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Links of the messages" %}{% endblock %}
+{% block heading %}{% translate "Links of the messages" %}{% endblock %}
+{% block content %}
+<p>{% translate "Each message has a link to the page that has the details. Whoever opens it logs in, and only sees the servers of their tags." %}</p>
+<p>{% translate "The links start with" %} <strong>{{ site }}</strong>.</p>
+<form method="post">
+  {% csrf_token %}
+  {{ form }}
+  <button>{% translate "Save" %}</button> <a href="{% url 'webhook_list' %}">{% translate "Cancel" %}</a>
+</form>
+{% endblock %}

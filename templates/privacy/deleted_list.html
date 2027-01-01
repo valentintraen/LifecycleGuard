@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Deleted accounts" %}{% endblock %}
+{% block heading %}{% translate "Deleted accounts" %}{% endblock %}
+{% block content %}
+<p>{% translate "The name of a deleted account stays in the audit log, in the marks of the CVEs, in the API tokens, in the dates that the person entered and on the servers that they decommissioned. You can replace it with a number, the same one everywhere: the actions stay linked together, without the name." %}</p>
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Username" %}</th><th role="columnheader" scope="col">{% translate "Entries with this name" %}</th><th role="columnheader" scope="col">{% translate "Action" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for name, number in names %}
+    <tr role="row">
+      <th role="rowheader" data-label="{% translate "Username" %}" scope="row">{{ name }}</th>
+      <td role="cell" data-label="{% translate "Entries with this name" %}">{{ number }}</td>
+      <td role="cell" data-label="{% translate "Action" %}"><form method="post" action="{% url 'user_anonymize' %}">{% csrf_token %}<input type="hidden" name="name" value="{{ name }}"><button class="secondary" aria-label="{% blocktranslate %}Make {{ name }} anonymous{% endblocktranslate %}">{% translate "Make anonymous" %}</button></form></td>
+    </tr>
+  {% empty %}<tr role="row"><td role="cell" colspan="3">{% translate "No name of a deleted account is left." %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="helptext">{% translate "The backups and the files that were exported keep the names. After the restore of an older backup, do it again." %}</p>
+<p><a href="{% url 'user_list' %}">{% translate "Back to the users" %}</a></p>
+{% endblock %}

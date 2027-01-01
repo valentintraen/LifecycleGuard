@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Servers" %}{% endblock %}
+{% block heading %}{% translate "Servers" %}{% endblock %}
+{% block content %}
+<p>{% translate "Add, change or delete the servers. Their state is in the dashboard" %} <a href="{% url 'server_list' %}">{% translate "All servers" %}</a>.</p>
+<p><a class="button" href="{% url 'server_create' %}">{% translate "Add a server" %}</a> <a href="{% url 'server_bulk' %}">{% translate "Add several servers" %}</a></p>
+{% if pending %}<p class="warning"><a href="{% url 'host_key_list' %}">{% blocktranslate %}Host keys to approve: {{ pending }}{% endblocktranslate %}</a></p>{% endif %}
+<form method="get" class="filters" role="search">
+  {{ form }}
+  <button>{% translate "Filter" %}</button>
+</form>
+<p>{% blocktranslate count count=page.paginator.count %}{{ count }} server{% plural %}{{ count }} servers{% endblocktranslate %}</p>
+{% include "dashboards/left_out.html" %}
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Name" %}</th><th role="columnheader" scope="col">{% translate "Address" %}</th><th role="columnheader" scope="col">{% translate "Port" %}</th><th role="columnheader" scope="col">{% translate "Tags" %}</th><th role="columnheader" scope="col">{% translate "SSH profile" %}</th><th role="columnheader" scope="col">{% translate "Status" %}</th><th role="columnheader" scope="col">{% translate "Connection" %}</th><th role="columnheader" scope="col">{% translate "Actions" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for server in page %}
+    <tr role="row">
+      <th role="rowheader" data-label="{% translate "Name" %}" scope="row">{{ server.name }}{% include "inventory/decommissioned.html" with server=server %}</th>
+      <td role="cell" data-label="{% translate "Address" %}">{{ server.address }}</td>
+      <td role="cell" data-label="{% translate "Port" %}">{{ server.port }}</td>
+      <td role="cell" data-label="{% translate "Tags" %}">{% include "inventory/tags.html" with tags=server.tags.all %}</td>
+      <td role="cell" data-label="{% translate "SSH profile" %}">{{ server.profile|default:_("None") }}</td>
+      <td role="cell" data-label="{% translate "Status" %}">{% if server.decommissioned_at %}{% translate "Decommissioned" %}{% elif server.is_suspended %}{% translate "Suspended" %}{% else %}{% translate "Active" %}{% endif %}</td>
+      <td role="cell" data-label="{% translate "Connection" %}">{{ server.get_connection_status_display|tr|default:_("Not tested") }}</td>
+      <td role="cell" data-label="{% translate "Actions" %}"><a href="{% url 'server_edit' server.pk %}" aria-label="{% blocktranslate with name=server.name %}Edit {{ name }}{% endblocktranslate %}">{% translate "Edit" %}</a> {% if server.decommissioned_at %}<a href="{% url 'server_return' server.pk %}" aria-label="{% blocktranslate with name=server.name %}Return {{ name }} to service{% endblocktranslate %}">{% translate "Return to service" %}</a>{% else %}<a href="{% url 'server_decommission' server.pk %}" aria-label="{% blocktranslate with name=server.name %}Decommission {{ name }}{% endblocktranslate %}">{% translate "Decommission" %}</a>{% endif %} <a href="{% url 'server_delete' server.pk %}" aria-label="{% blocktranslate with name=server.name %}Delete {{ name }}{% endblocktranslate %}">{% translate "Delete" %}</a></td>
+    </tr>
+  {% empty %}
+    <tr role="row"><td role="cell" colspan="8">{% translate "No server matches." %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "pages.html" %}
+{% endblock %}

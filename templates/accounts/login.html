@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Log in" %}{% endblock %}
+{% block heading %}{% translate "Log in" %}{% endblock %}
+{% block content %}
+<form method="post">
+  {% csrf_token %}
+  {{ form }}
+  <input type="hidden" name="next" value="{{ next }}">
+  <button>{% translate "Log in" %}</button>
+</form>
+{% endblock %}

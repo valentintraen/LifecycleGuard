@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Calendar" %}{% endblock %}
+{% block heading %}{% translate "End-of-life calendar" %}{% endblock %}
+{% block content %}
+{% include "lifecycle/data_status.html" %}
+{% include "dashboards/filter_form.html" %}
+{% include "dashboards/left_out.html" %}
+<p>{% blocktranslate count count=page.paginator.count %}{{ count }} end-of-life date in this period{% plural %}{{ count }} end-of-life dates in this period{% endblocktranslate %}, {% blocktranslate count later=later %}and {{ later }} version with a later one.{% plural %}and {{ later }} versions with a later one.{% endblocktranslate %} {% translate "Not in this list" %}{% colon %} <a href="{% url 'software_list' %}{% querystring page=None months=None ended=None state='ended' %}">{% blocktranslate %}{{ ended }} already at end of life{% endblocktranslate %}</a>{% if form.cleaned_data.ended %} ({% translate "displayed here when the date is known)" %}{% endif %}, {% translate "and" %} <a href="{% url 'software_list' %}{% querystring page=None months=None ended=None state='unknown' %}">{% blocktranslate %}{{ unknown }} whose state is unknown{% endblocktranslate %}</a>.</p>
+{% include "dashboards/missing.html" %}
+{% if lines %}<section class="panel"><h2>{% translate "Timeline" %}</h2>
+<p class="helptext">{% blocktranslate with start=period.start|date:'Y-m-d' end=period.end|date:'Y-m-d' %}{{ start }} to {{ end }}{% endblocktranslate %}</p>
+<ul class="legend"><li><span class="swatch t-supported"></span><span>{% translate "Supported" %}</span></li><li><span class="swatch t-ending"></span><span>{% translate "Ending soon" %}</span></li><li><span class="swatch t-ended"></span><span>{% translate "End of life" %}</span></li></ul>
+{% include "charts/timeline.html" %}
+</section>
+{% endif %}
+{% include "dashboards/export.html" with table="calendar" %}
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "End of life" %}</th><th role="columnheader" scope="col">{% translate "Component" %}</th><th role="columnheader" scope="col">{% translate "Cycle" %}</th><th role="columnheader" scope="col">{% translate "Versions in use" %}</th><th role="columnheader" scope="col">{% translate "Last published" %}</th><th role="columnheader" scope="col">{% translate "What ends" %}</th><th role="columnheader" scope="col">{% translate "Servers" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for item in page %}<tr role="row"><th role="rowheader" data-label="{% translate "End of life" %}" scope="row" class="date">{{ item.date|date:"Y-m-d" }}{% if item.date <= today %}<div>{% include "dashboards/state.html" with state=item.eol.state %}</div>{% endif %}</th><td role="cell" data-label="{% translate "Component" %}"><a href="{% url 'software_detail' item.component.pk %}">{{ item.component }}</a></td><td role="cell" data-label="{% translate "Cycle" %}">{% if item.eol.follows %}{{ item.cycle|tr }}{% else %}{{ item.cycle }}{% endif %}{% if item.eol.release_date and not item.eol.follows %}<div class="helptext">{% blocktranslate with release_date=item.eol.release_date|date:"Y-m-d" %}Released on {{ release_date }}{% endblocktranslate %}</div>{% endif %}</td><td role="cell" data-label="{% translate "Versions in use" %}">{% for version in item.versions %}<div>{{ version }}</div>{% endfor %}</td><td role="cell" data-label="{% translate "Last published" %}">{% if item.eol.follows %}<span class="helptext">{% translate "Follows the distribution" %}</span>{% else %}{% include "lifecycle/latest.html" with latest=item.eol.latest date=item.eol.latest_date %}{% endif %}</td><td role="cell" data-label="{% translate "What ends" %}">{{ item.eol.support|tr|default:_("Date entered by a person") }}{% if item.eol.note %}<div class="helptext">{{ item.eol.note|tr }}</div>{% endif %}</td><td role="cell" data-label="{% translate "Servers" %}">{{ item.servers }}<div class="helptext">{% blocktranslate with share=item.share %}{{ share }} of all{% endblocktranslate %}</div></td></tr>
+  {% empty %}<tr role="row"><td role="cell" colspan="7">{% if missing %}{% translate "No known end-of-life date in this period, but some versions can be missing." %}{% else %}{% translate "No known end-of-life date in this period." %}{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "pages.html" %}
+{% endblock %}

@@ -1,0 +1,7 @@
+{# `table`: see dashboards.export. The file has the filters of this page. #}
+<form method="post" action="{% url 'dashboard_export' table %}?{{ request.GET.urlencode }}" class="export">
+  {% csrf_token %}
+  <span>{% translate "Export the whole list" %}{% colon %}</span>
+  <button name="format" value="xlsx" class="secondary">{% translate "Excel" %}</button>
+  <button name="format" value="csv" class="secondary">{% translate "CSV" %}</button>
+</form>

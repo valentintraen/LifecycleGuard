@@ -1,0 +1,10 @@
+#!/usr/bin/env python
+import os
+import sys
+
+if __name__ == "__main__":
+    # The container image sets DJANGO_SETTINGS_MODULE to the production settings.
+    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "config.settings_dev")
+    from django.core.management import execute_from_command_line
+
+    execute_from_command_line(sys.argv)

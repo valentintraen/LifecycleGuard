@@ -1,0 +1,1 @@
+{% if phase.date %}{{ phase.date|date:"Y-m-d" }}{% if phase.date <= today %} ({% translate "ended)" %}{% endif %}{% elif phase.has_ended %}{% translate "Ended, date not published" %}{% else %}{% translate "Not published" %}{% endif %}

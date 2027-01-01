@@ -1,0 +1,36 @@
+# On top of ../compose.yaml, only through demo/demo.sh: it gives the name of the project, which is what
+# separates the demonstration from a real installation (containers, volumes and networks).
+services:
+  proxy:
+    # Only this machine can open it.
+    ports: !override ["127.0.0.1:${DEMO_PORT:-8443}:443"]
+    networks: !override [front, entry]
+    restart: "no"
+
+  web:
+    image: lifecycleguard-demo
+    restart: "no"
+
+  worker:
+    image: lifecycleguard-demo
+    restart: "no"
+    # No way out, so no server and no site can be contacted. demo.sh gives one during the import only.
+    networks: !override [worker-db]
+    volumes: !override ["worker-tmp:/tmp"]
+
+  migrate:
+    image: lifecycleguard-demo
+    # Only the catalog of the repository: never the files of private/.
+    volumes: !override []
+
+  db:
+    restart: "no"
+    # For the public data, that demo.sh reads from its own cache.
+    shm_size: 256m
+
+networks:
+  # `web` can test a connection to a server: it has no way out either.
+  front:
+    internal: true
+  # Docker publishes no port on an internal network.
+  entry:

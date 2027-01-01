@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{% translate "History of a server" %}{% endblock %}
+{% block heading %}{% translate "History of a server" %}{% endblock %}
+{% block content %}
+{% include "dashboards/filter_form.html" with button="Show" %}
+{% if not server %}<p>{% translate "Choose a server to see which versions it had, and when." %}</p>
+{% else %}
+{% if server.decommissioned_at %}<p class="warning">{% include "inventory/decommissioned.html" %} {% translate "It is no longer contacted, and is not counted in the other pages. What follows is what the last collections found: its CVEs are not fixed." %}</p>{% endif %}
+<p><a href="{% url 'dashboard_server' %}?server={{ server.pk }}">{% blocktranslate %}Software installed now on {{ server }}{% endblocktranslate %}</a></p>
+{% if not state.last_success %}<p class="warning">{% translate "Never collected: nothing is known about this server." %}</p>{% elif is_old %}<p class="warning">{% blocktranslate with last_success=state.last_success|date:"Y-m-d" %}Not collected for more than 3 days (since {{ last_success }}): its versions may have changed.{% endblocktranslate %}</p>{% endif %}
+{% if state.undetermined %}<p class="warning">{% blocktranslate with undetermined=state.undetermined|join:", " %}Not determined by the last collection: {{ undetermined }}.{% endblocktranslate %}</p>{% endif %}
+{% include "dashboards/server_aside.html" %}
+{% if lines %}<section class="panel"><h2>{% translate "Versions over time" %}</h2>
+<p class="helptext">{% blocktranslate with start=period.start|date:'Y-m-d' end=period.end|date:'Y-m-d' %}{{ start }} to {{ end }}. The color is the state of the version today, not the one it had then.{% endblocktranslate %}</p>
+<ul class="legend"><li><span class="swatch t-supported"></span><span>{% translate "Supported" %}</span></li><li><span class="swatch t-ending"></span><span>{% translate "Ending soon" %}</span></li><li><span class="swatch t-ended"></span><span>{% translate "End of life" %}</span></li><li><span class="swatch t-unknown"></span><span>{% translate "Unknown" %}</span></li></ul>
+{% include "charts/timeline.html" %}
+</section>
+{% endif %}
+<p>{% blocktranslate count count=page.paginator.count %}{{ count }} installation, whatever the period.{% plural %}{{ count }} installations, whatever the period.{% endblocktranslate %}</p>
+{% include "dashboards/export.html" with table="history" %}
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Component" %}</th><th role="columnheader" scope="col">{% translate "Version" %}</th><th role="columnheader" scope="col">{% translate "From" %}</th><th role="columnheader" scope="col">{% translate "To" %}</th><th role="columnheader" scope="col">{% translate "End of life today" %}</th><th role="columnheader" scope="col">{% translate "Last of its cycle?" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for item in rows %}<tr role="row"><th role="rowheader" data-label="{% translate "Component" %}" scope="row"><a href="{% url 'software_detail' item.row.component_id %}">{{ item.row.component }}</a><div class="helptext">{{ item.row.get_origin_display|tr }}{% colon %} {{ item.row.name }}</div></th><td role="cell" data-label="{% translate "Version" %}"><strong>{{ item.row.version }}</strong></td><td role="cell" data-label="{% translate "From" %}" class="date">{{ item.row.first_seen|date:"Y-m-d H:i" }}</td><td role="cell" data-label="{% translate "To" %}">{% if item.row.ended_at %}<span class="date">{{ item.row.ended_at|date:"Y-m-d H:i" }}</span>{% if item.row.closing_reason %}<div class="helptext">{% translate "Closed by an admin" %}</div>{% endif %}{% else %}<span class="badge accent">{% translate "Still installed" %}</span>{% if is_old %}<div class="helptext">{% blocktranslate with last_success=state.last_success|date:"Y-m-d" %}on {{ last_success }}{% endblocktranslate %}</div>{% endif %}{% endif %}</td><td role="cell" data-label="{% translate "End of life today" %}" class="eol">{% include "dashboards/entry_eol.html" %}</td><td role="cell" data-label="{% translate "Last of its cycle?" %}">{% include "dashboards/last.html" with last=item.last %}</td></tr>
+  {% empty %}<tr role="row"><td role="cell" colspan="6">{% if form.cleaned_data.q %}{% translate "No component matches." %}{% elif not state.last_success %}{% translate "Never collected: nothing is known about this server." %}{% else %}{% translate "Nothing was found on this server." %}{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="helptext">{% translate "The dates are those of the collections that saw the change." %}</p>
+{% include "pages.html" %}
+{% endif %}
+{% endblock %}

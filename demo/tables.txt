@@ -1,0 +1,13 @@
+lifecycle_import
+lifecycle_product
+lifecycle_cycle
+scores_epss
+scores_epssfile
+nvd_state
+nvd_file
+nvd_vulnerability
+matching_name
+matching_listing
+matching_index
+vulns_source
+vulns_advisories

@@ -1,0 +1,2 @@
+{# title, names #}
+{% if names %}<details{% if names|length <= 20 %} open{% endif %}><summary>{{ title|tr }}{% colon %} {{ names|length }}</summary><ul>{% for name in names %}<li>{{ name }}</li>{% endfor %}</ul></details>{% else %}<p>{% blocktranslate with title=title|tr %}{{ title }}: none.{% endblocktranslate %}</p>{% endif %}

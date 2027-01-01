@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{% translate "NVD data" %}{% endblock %}
+{% block heading %}{% translate "NVD data" %}{% endblock %}
+{% block content %}
+{% if not worker_is_alive %}{% include "jobs/worker_warning.html" %}{% endif %}
+<p>{% blocktranslate %}Files of the National Vulnerability Database, for the software that does not come from the packages of a distribution. A component is compared with them once its products are chosen: until then, it is displayed as "not checked".{% endblocktranslate %}</p>
+{% if not data.state %}
+{% include "nvd/waiting.html" %}
+{% else %}
+{% if data.state.is_active %}<p class="warning"><strong>{% blocktranslate with done=data.done total=data.total %}Complete import in progress: {{ done }} of {{ total }} files processed.{% endblocktranslate %}</strong>{% if data.state.reason %} {{ data.state.reason|tr }}{% endif %} {% translate "Reload this page to follow it." %}</p>
+{% elif data.failed %}<p class="warning"><strong>{% translate "The complete import is not finished." %}</strong> {% translate "Files that failed" %}{% colon %} {% for file in data.failed %}{{ file.name }}{% if not forloop.last %}, {% endif %}{% endfor %}.</p>{% endif %}
+{% if data.missing %}<p class="warning">{% blocktranslate with missing=data.missing|join:", " %}Years without data: {{ missing }}. Without them, no component can be said to be without CVE.{% endblocktranslate %}</p>{% endif %}
+{% if data.new_year %}<p class="notice">{{ data.new_year.name }}{% colon %} {% if data.new_year.is_absent %}{% translate "the NVD does not publish this file yet" %}{% else %}{% translate "this file was not imported yet" %}{% endif %}. {% translate "The other years are used, and the file is looked for at each update." %}</p>{% endif %}
+<dl>
+  <dt>{% translate "Changes known until" %}</dt><dd>{% if data.covered_until %}{% blocktranslate with covered_until=data.covered_until|date:"Y-m-d H:i" %}{{ covered_until }} UTC{% endblocktranslate %}{% if data.is_old %}{% colon %} {% translate "more than one day ago" %}{% endif %}{% else %}{% translate "Unknown until the complete import is finished" %}{% endif %}</dd>
+  <dt>{% translate "CVEs" %}</dt><dd>{% blocktranslate with total=counts.total rejected=counts.rejected %}{{ total }}, including {{ rejected }} rejected by the NVD{% endblocktranslate %}{% if counts.unreadable %} {% blocktranslate with unreadable=counts.unreadable %}and {{ unreadable }} whose content could not be read{% endblocktranslate %}{% endif %}</dd>
+  <dt>{% translate "Last changes" %}</dt><dd>{% if data.updates.checked_at %}{% blocktranslate with checked_at=data.updates.checked_at|date:"Y-m-d H:i" %}Checked on {{ checked_at }} UTC{% endblocktranslate %}{% else %}{% translate "Never imported" %}{% endif %}{% if data.updates.failure %}<div class="warning">{% blocktranslate with failed_at=data.updates.failed_at|date:"Y-m-d H:i" failure=data.updates.failure|tr %}The import of {{ failed_at }} UTC failed: {{ failure }} The former data is kept.{% endblocktranslate %}</div>{% endif %}</dd>
+  <dt>{% translate "Updates" %}</dt><dd>{% if data.blocked %}{{ data.blocked|tr }}{% else %}{% translate "Choose their frequency" %} {% translate "in the" %} <a href="{% url 'schedule_list' %}">{% translate "schedules" %}</a>{% endif %}</dd>
+</dl>
+{% if not data.state.is_active %}<p><a href="{% url 'nvd_import' %}">{% if data.failed %}{% translate "Try the missing files again" %}{% else %}{% translate "Start a complete import again" %}{% endif %}</a></p>{% endif %}
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Year" %}</th><th role="columnheader" scope="col">{% translate "Published (UTC)" %}</th><th role="columnheader" scope="col">{% translate "Imported (UTC)" %}</th><th role="columnheader" scope="col">{% translate "CVEs" %}</th><th role="columnheader" scope="col">{% translate "State" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for row in data.rows %}
+    <tr role="row">
+      <th role="rowheader" data-label="{% translate "Year" %}" scope="row">{{ row.file.name }}{% if row.file.name == "2002" %} {% translate "and before" %}{% endif %}</th>
+      <td role="cell" data-label="{% translate "Published (UTC)" %}">{{ row.file.published_at|date:"Y-m-d H:i"|default:"—" }}</td>
+      <td role="cell" data-label="{% translate "Imported (UTC)" %}">{{ row.file.imported_at|date:"Y-m-d H:i"|default:_("Never") }}</td>
+      <td role="cell" data-label="{% translate "CVEs" %}">{{ row.file.entries }}</td>
+      <td role="cell" data-label="{% translate "State" %}">{% if row.file.failure %}<strong>{% translate "Failed" %}</strong> {% blocktranslate with failed_at=row.file.failed_at|date:"Y-m-d H:i" failure=row.file.failure|tr %}on {{ failed_at }}: {{ failure }}{% endblocktranslate %}{% elif row.file.imported_at %}{% translate "Imported" %}{% elif row.file.is_absent %}{% translate "Not published yet" %}{% else %}{% translate "Not imported yet" %}{% endif %}{% if row.file.unreadable %}<div class="helptext">{% blocktranslate with unreadable=row.file.unreadable %}Content not readable: {{ unreadable }}{% endblocktranslate %}</div>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+<p class="helptext">{% translate "Each file is compared with the SHA-256 published beside it. This detects a damaged file, but does not prove where it comes from: that relies on the certificate of the site." %}</p>
+<p class="helptext">{% translate "This product uses data from the NVD but is not endorsed or certified by the NVD." %}</p>
+{% endblock %}

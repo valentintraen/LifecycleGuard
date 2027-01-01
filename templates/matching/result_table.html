@@ -1,0 +1,18 @@
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "CVE" %}</th><th role="columnheader" scope="col">{% translate "Priority" %}</th><th role="columnheader" scope="col">{% translate "Product" %}</th><th role="columnheader" scope="col">{% translate "Affected versions" %}</th><th role="columnheader" scope="col">{% translate "Fixed in" %}</th><th role="columnheader" scope="col">{% translate "CVSS" %}</th><th role="columnheader" scope="col">{% translate "First seen (UTC)" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for item in rows %}<tr role="row">
+    <th role="rowheader" data-label="{% translate "CVE" %}" scope="row" class="date">{% include "exemptions/cve.html" %}</th>
+    <td role="cell" data-label="{% translate "Priority" %}">{% include "scores/priority.html" with priority=item.priority %}</td>
+    <td role="cell" data-label="{% translate "Product" %}" class="long">{% for vendor, product in item.details.products %}<div>{{ vendor|default:_("unknown vendor") }} / {{ product }}</div>{% endfor %}</td>
+    <td role="cell" data-label="{% translate "Affected versions" %}" class="long">{% if item.label %}<div>{{ item.label|tr }}</div>{% endif %}{% if item.reason %}<div><strong>{{ item.reason|tr }}</strong></div>{% endif %}{% if item.details.nvd %}<div>{% if item.details.nvd == item.details.author %}{% translate "NVD and author" %}{% else %}{% translate "NVD" %}{% endif %}{% colon %} {{ item.details.nvd|join:"; "|tr }}</div>{% endif %}{% if item.details.author and item.details.author != item.details.nvd %}<div>{% blocktranslate with author=item.details.author|join:"; "|tr %}Author: {{ author }}{% endblocktranslate %}</div>{% endif %}{% include "exemptions/former.html" %}</td>
+    <td role="cell" data-label="{% translate "Fixed in" %}">{{ item.details.fixed|default:"—" }}</td>
+    <td role="cell" data-label="{% translate "CVSS" %}" class="long">{% for score in item.scores %}<div>{{ score.score }} <span class="helptext">{% blocktranslate with version=score.version source=score.source %}CVSS {{ version }}, {{ source }}{% endblocktranslate %}</span></div>{% empty %}{% if item.priority.is_unreadable %}{% translate "Could not be read" %}{% else %}{% translate "No CVSS score" %}{% endif %}{% endfor %}</td>
+    <td role="cell" data-label="{% translate "First seen (UTC)" %}" class="date">{{ item.opened_at|date:"Y-m-d H:i" }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "exemptions/button.html" %}

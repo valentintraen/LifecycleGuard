@@ -1,0 +1,5 @@
+{% if page.paginator.num_pages > 1 %}<nav class="pages" aria-label="{% translate "Pages" %}">
+  {% if page.previous %}<a href="{{ page.previous }}">{% translate "Previous" %}</a>{% endif %}
+  <span>{% blocktranslate with number=page.number num_pages=page.paginator.num_pages %}Page {{ number }} of {{ num_pages }}{% endblocktranslate %}</span>
+  {% if page.next %}<a href="{{ page.next }}">{% translate "Next" %}</a>{% endif %}
+</nav>{% if user.is_manager and page.name != "closed" and not row.server.decommissioned_at %}<p class="helptext">{% translate "The selection only concerns this page: mark its CVEs before you open another one." %}</p>{% endif %}{% endif %}

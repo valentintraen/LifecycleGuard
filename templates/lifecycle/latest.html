@@ -1,0 +1,1 @@
+{% if latest %}{{ latest }}{% if date %} <span class="date">({{ date|date:"Y-m-d" }})</span>{% endif %}{% else %}{% translate "Not known" %}{% endif %}

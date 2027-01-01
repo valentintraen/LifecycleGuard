@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Settings of the backups" %}{% endblock %}
+{% block heading %}{% translate "Settings of the backups" %}{% endblock %}
+{% block content %}
+<p>{% translate "The warning is on the home page of the admins. The time of the backups is in the schedules." %} <a href="{% url 'schedule_list' %}">{% translate "Schedules" %}</a></p>
+<form method="post">
+  {% csrf_token %}
+  {{ form }}
+  <button>{% translate "Save" %}</button> <a href="{% url 'backup_list' %}">{% translate "Cancel" %}</a>
+</form>
+{% endblock %}

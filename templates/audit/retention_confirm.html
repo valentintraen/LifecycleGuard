@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Delete the old entries?" %}{% endblock %}
+{% block heading %}{% translate "Delete the old entries?" %}{% endblock %}
+{% block content %}
+<p>{% blocktranslate count number=number with date=before|date:"Y-m-d" %}{{ number }} entry before {{ date }} will be deleted.{% plural %}{{ number }} entries before {{ date }} will be deleted.{% endblocktranslate %}
+{% translate "They cannot be restored, except from a backup. Download them first if you need them." %}</p>
+<form method="post">
+  {% csrf_token %}
+  <input type="hidden" name="days" value="{{ days }}">
+  <input type="hidden" name="seen" value="{{ number }}">
+  <button class="danger">{% translate "Save and delete" %}</button> <a href="{% url 'audit_retention' %}">{% translate "Cancel" %}</a>
+</form>
+{% endblock %}

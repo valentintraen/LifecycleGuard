@@ -1,0 +1,527 @@
+# Starter catalog: publicly available software only. The format is described in private/README.md.
+# Packages are preferred to commands: they give the full version, needed to match vulnerabilities.
+# Several names are given when they differ between Debian, Red Hat and the vendor.
+# `eol` gives dates, and `cve` the names in the CVEs, when the first one is another software or finds none.
+
+# Operating system
+# `if` ends with a success on another system: only a success without output means absent.
+
+[debian]
+eol = "debian"
+detectors = [{ command = '. /etc/os-release && if [ "$ID" = debian ]; then echo "$VERSION_ID"; fi', pattern = '\d+(?:\.\d+)*' }]
+
+[ubuntu]
+eol = "ubuntu"
+detectors = [{ command = '. /etc/os-release && if [ "$ID" = ubuntu ]; then echo "$VERSION_ID"; fi' }]
+
+[rhel]
+eol = "rhel"
+detectors = [{ command = '. /etc/os-release && if [ "$ID" = rhel ]; then echo "$VERSION_ID"; fi', pattern = '\d+(?:\.\d+)*' }]
+
+[rocky_linux]
+eol = "rocky-linux"
+detectors = [{ command = '. /etc/os-release && if [ "$ID" = rocky ]; then echo "$VERSION_ID"; fi', pattern = '\d+(?:\.\d+)*' }]
+
+[almalinux]
+eol = "almalinux"
+detectors = [{ command = '. /etc/os-release && if [ "$ID" = almalinux ]; then echo "$VERSION_ID"; fi', pattern = '\d+(?:\.\d+)*' }]
+
+[linux_kernel]
+eol = "linux"
+# Debian gives the real version of the running kernel in `uname -v` only.
+detectors = [{ command = "uname -v; uname -r", pattern = 'Debian (\d+(?:\.\d+)+(?:-\d+)?)|^(\d+(?:\.\d+)+(?:-\d+)?)' }]
+
+# Web servers and proxies
+
+[apache]
+eol = "apache-http-server"
+detectors = [{ package = "apache2" }, { package = "httpd" }]
+
+[nginx]
+eol = "nginx"
+# Before Debian 12, the server is in one of the last four packages, and `nginx` can be missing.
+detectors = [
+  { package = "nginx" },
+  { package = "nginx-core" },
+  { package = "nginx-light" },
+  { package = "nginx-full" },
+  { package = "nginx-extras" },
+  { docker = "nginx", container_command = "nginx -v" },
+]
+
+[haproxy]
+eol = "haproxy"
+detectors = [{ package = "haproxy" }]
+
+[squid]
+eol = "squid"
+detectors = [{ package = "squid" }, { package = "squid-openssl" }]
+
+[tomcat]
+eol = "tomcat"
+detectors = [{ package = "tomcat[0-9]" }, { package = "tomcat[0-9][0-9]" }, { package = "tomcat" }]
+
+[traefik]
+eol = "traefik"
+detectors = [{ docker = "traefik", container_command = "traefik version" }]
+
+[varnish]
+eol = "varnish"
+detectors = [{ package = "varnish" }]
+
+# Databases
+
+[elasticsearch]
+eol = "elasticsearch"
+detectors = [{ package = "elasticsearch" }]
+
+[elasticsearch_docker]
+eol = "elasticsearch"
+detectors = [{ docker = "elasticsearch", container_command = "elasticsearch --version" }]
+
+[mariadb_server]
+eol = "mariadb"
+detectors = [{ package = "mariadb-server" }, { package = "MariaDB-server" }]
+
+[memcached]
+eol = "memcached"
+detectors = [{ package = "memcached" }]
+
+[mongodb_client]
+eol = "mongodb"
+detectors = [{ package = "mongodb-org-shell" }, { package = "percona-server-mongodb-shell" }]
+
+[mongodb_server]
+eol = "mongodb"
+detectors = [{ package = "mongodb-org-server" }, { package = "percona-server-mongodb-server" }]
+
+[mongos]
+eol = "mongodb"
+cve = ["mongodb / mongodb"]
+detectors = [{ package = "mongodb-org-mongos" }, { package = "percona-server-mongodb-mongos" }]
+
+[mongosh]
+detectors = [{ package = "mongodb-mongosh" }, { package = "percona-mongodb-mongosh" }]
+
+[mysql_client]
+eol = "mysql"
+cve = ["oracle / mysql", "oracle / mysql_client"]
+detectors = [
+  { package = "mysql-community-client" },
+  { package = "mysql-client-core-[0-9].[0-9]" },
+  { package = "percona-server-client*" },
+  { package = "mysql" },
+]
+
+[mysql_server]
+eol = "mysql"
+ignored_if_present = "mariadb_server"
+detectors = [
+  { package = "mysql-community-server" },
+  { package = "mysql-server-core-[0-9].[0-9]" },
+  { package = "percona-server-server*" },
+  { package = "mysql-server" },
+]
+
+[mysqlsh]
+eol = "mysql"
+cve = ["oracle / mysql_shell"]
+# The CVEs of this code are to review.
+includes = ["mysql_server: C API"]
+detectors = [{ package = "mysql-shell" }, { package = "percona-mysql-shell" }]
+
+[pgvector_docker]
+eol = "postgresql"
+cve = ["postgresql / postgresql"]
+detectors = [{ docker = "pgvector", container_command = "postgres --version" }]
+
+[postgresql_client]
+eol = "postgresql"
+detectors = [
+  { package = "postgresql-client-[0-9][0-9]" },
+  { package = "postgresql-client-[0-9].[0-9]" },
+  { package = "postgresql[0-9][0-9]" },
+  { command = '''rpm -qa --qf '%{VERSION}\n' postgresql''' },
+]
+
+[postgresql_server]
+eol = "postgresql"
+detectors = [
+  { package = "postgresql-[0-9][0-9]" },
+  { package = "postgresql-[0-9].[0-9]" },
+  { package = "postgresql[0-9][0-9]-server" },
+  { package = "postgresql-server" },
+]
+
+[postgresql_server_docker]
+eol = "postgresql"
+detectors = [{ docker = "postgres", container_command = "postgres --version" }]
+
+[proxysql]
+detectors = [{ package = "proxysql" }, { package = "proxysql2" }]
+
+[redis]
+eol = "redis"
+detectors = [{ package = "redis-tools" }, { package = "redis" }]
+
+[solr]
+eol = "solr"
+detectors = [{ package = "solr" }, { package = "solr-[a-z]*" }]
+
+[typesense]
+detectors = [{ docker = "typesense/typesense" }]
+
+[typesense_dashboard]
+detectors = [{ docker = "bfritscher/typesense-dashboard" }]
+
+[valkey]
+eol = "valkey"
+detectors = [{ docker = "valkey", container_command = "valkey-server --version" }, { package = "valkey" }, { package = "valkey-server" }]
+
+[xtrabackup]
+eol = "mysql"
+cve = ["percona / xtrabackup"]
+# The CVEs of this code are to review.
+includes = ["mysql_server: InnoDB, C API"]
+detectors = [{ package = "percona-xtrabackup-[0-9]*" }]
+
+[zookeeper]
+eol = "zookeeper"
+detectors = [{ package = "zookeeper" }, { package = "zookeeper3" }]
+
+# Languages and build tools
+
+[bundler]
+detectors = [{ command = "bundle --version" }]
+
+[django-admin]
+eol = "django"
+cve = ["djangoproject / django"]
+detectors = [{ command = "/usr/local/bin/django-admin --version" }, { package = "python3-django" }, { package = "python3-django[0-9]*" }]
+
+[git]
+eol = "git"
+detectors = [{ package = "git" }]
+
+[golang]
+eol = "go"
+# Go publishes one product for each module of its library.
+cve = ["golang / go", "go / go", "[unknown] / golang", "go programming language / golang", "go standard library / *", "go_standard_library / *", "go toolchain / *", "gotoolchain / *"]
+detectors = [{ command = "go version", pattern = 'go(\d+(?:\.\d+)+)' }, { command = "/usr/local/go/bin/go version", pattern = 'go(\d+(?:\.\d+)+)' }]
+
+[java]
+detectors = [
+  { package = "openjdk-[0-9]*-jre-headless" },
+  { package = "temurin-[0-9]*-j[dr][ke]" },
+  { package = "java-[0-9]*-openjdk-headless" },
+]
+
+[maven]
+detectors = [{ package = "maven" }]
+
+[nodejs]
+eol = "nodejs"
+detectors = [{ package = "nodejs" }]
+
+[php]
+eol = "php"
+# On Debian, php-common has a version of its own: the Red Hat package is read separately.
+detectors = [{ package = "php[0-9].[0-9]-common" }, { command = '''rpm -qa --qf '%{VERSION}\n' php-common''' }]
+
+[powershell]
+eol = "powershell"
+detectors = [{ package = "powershell" }]
+
+[python2]
+eol = "python"
+detectors = [{ package = "python2.7" }, { package = "python2-libs" }]
+
+[python3]
+eol = "python"
+detectors = [{ package = "python3.[0-9]" }, { package = "python3.[0-9][0-9]" }, { package = "python3-libs" }]
+
+[ruby]
+eol = "ruby"
+detectors = [{ package = "ruby[0-9].[0-9]" }, { package = "ruby-libs" }]
+
+[subversion]
+eol = "apache-subversion"
+detectors = [{ package = "subversion" }]
+
+[thin]
+detectors = [{ command = "thin --version" }]
+
+# Containers, automation and administration
+
+[ansible-core]
+eol = "ansible-core"
+detectors = [{ command = "/usr/local/bin/ansible --version" }, { package = "ansible-core" }]
+
+[awscli]
+detectors = [{ command = "aws --version", pattern = 'aws-cli/(\d+(?:\.\d+)+)' }]
+
+[criu]
+detectors = [{ package = "criu" }]
+
+[docker]
+eol = "docker-engine"
+# Moby is the source code of Docker Engine, with the same versions.
+cve = ["docker / engine", "docker / docker", "moby / moby", "mobyproject / moby"]
+detectors = [{ command = "docker --version" }]
+
+[facter]
+detectors = [{ package = "facter" }]
+
+[k3s]
+detectors = [{ command = "/usr/local/bin/k3s --version" }]
+
+[open-vm-tools]
+detectors = [{ package = "open-vm-tools" }]
+
+[oxidized]
+detectors = [{ command = "oxidized --version" }]
+
+[portainer]
+detectors = [{ docker = "portainer-[ce]e" }, { docker = "portainer/portainer" }]
+
+[portainer-agent]
+detectors = [{ docker = "portainer/agent" }]
+
+[puppet]
+eol = "puppet"
+# The package of the agent contains Puppet, but has its own version since Puppet 4.
+cve = ["puppet / puppet", "puppet / puppet_agent", "puppet / puppet agent"]
+detectors = [{ package = "puppet-agent" }, { package = "puppet" }]
+
+[rundeck]
+detectors = [{ package = "rundeck" }]
+
+[terraform]
+eol = "terraform"
+detectors = [{ package = "terraform" }]
+
+[vault]
+eol = "hashicorp-vault"
+detectors = [{ package = "vault" }]
+
+# Monitoring and logs
+
+[cacti]
+detectors = [{ command = "cat /usr/share/cacti/include/cacti_version" }, { package = "cacti" }]
+
+[cadvisor]
+detectors = [{ docker = "cadvisor", container_command = "/usr/bin/cadvisor -version" }]
+
+[centreon]
+eol = "centreon"
+# Most of its CVEs are about its web interface, which has the same version.
+cve = ["centreon / centreon", "centreon / centreon_web", "centreon / centreon web"]
+detectors = [{ package = "centreon-poller" }, { package = "centreon-central" }]
+
+[dolphie]
+detectors = [{ command = "/usr/local/bin/dolphie --version" }]
+
+[filebeat]
+eol = "beats"
+detectors = [{ package = "filebeat" }]
+
+[grafana]
+eol = "grafana"
+detectors = [{ package = "grafana" }, { package = "grafana-enterprise" }]
+
+[kibana]
+eol = "kibana"
+detectors = [{ package = "kibana" }]
+
+[logstash]
+eol = "logstash"
+detectors = [{ package = "logstash" }]
+
+[newrelic]
+detectors = [{ command = "/usr/local/bin/newrelic --version" }]
+
+[newrelic-infra]
+detectors = [{ package = "newrelic-infra" }]
+
+[pmm_client]
+detectors = [{ package = "pmm-client" }, { package = "pmm2-client" }]
+
+[pmm_server]
+detectors = [{ docker = "pmm-server", container_command = "find /usr/share /srv -name PERCONA_DASHBOARDS_VERSION -exec cat {} +" }]
+
+[prometheus]
+eol = "prometheus"
+detectors = [{ package = "prometheus" }]
+
+[prometheus_elasticsearch_exporter]
+detectors = [{ command = "/usr/local/bin/elasticsearch_exporter/elasticsearch_exporter --version" }, { package = "prometheus-elasticsearch-exporter" }]
+
+[prometheus_node_exporter]
+detectors = [{ command = "/usr/local/bin/node_exporter/node_exporter --version" }, { package = "prometheus-node-exporter" }, { package = "node-exporter" }]
+
+[smokeping]
+detectors = [{ package = "smokeping" }]
+
+[snmpd]
+detectors = [{ package = "snmpd" }, { package = "net-snmp" }]
+
+# Applications
+
+[cloudbeaver]
+detectors = [{ docker = "cloudbeaver" }]
+
+[drawio]
+detectors = [{ docker = "jgraph/drawio", container_command = "grep -ohE 'VERSION:.[0-9.]+' /usr/local/tomcat/webapps/draw/mxgraph/mxClient.js" }]
+
+[gitlab]
+eol = "gitlab"
+detectors = [{ package = "gitlab-ce" }, { package = "gitlab-ee" }]
+
+[glpi]
+detectors = [{ docker = "*glpi*" }]
+
+[jenkins]
+eol = "jenkins"
+detectors = [{ http = "http://localhost:8080", pattern = '(?i)^X-Jenkins: (\d+(?:\.\d+)+)' }]
+
+[mediawiki]
+eol = "mediawiki"
+detectors = [{ docker = "mediawiki", container_command = "grep MW_VERSION /var/www/html/includes/Defines.php" }]
+
+[n8n]
+detectors = [{ docker = "n8n", container_command = "n8n --version" }]
+
+[netbox]
+detectors = [{ docker = "netbox" }]
+
+[nexus]
+eol = "nexus"
+detectors = [{ http = "http://localhost:8081", pattern = '(?i)^Server: Nexus/(\d+(?:\.\d+)+)' }]
+
+[privatebin]
+detectors = [{ docker = "privatebin/*", container_command = "grep 'VERSION = ' /srv/lib/Controller.php" }]
+
+[roundcube]
+eol = "roundcube"
+detectors = [{ package = "roundcube-core" }, { package = "roundcubemail" }]
+
+[schemaspy]
+detectors = [{ docker = "schemaspy" }]
+
+[sonarqube]
+eol = "sonarqube-community"
+detectors = [{ http = "http://localhost:9000/api/server/version", pattern = '^(\d+(?:\.\d+){2,})$' }]
+
+# Network, mail and security
+
+[bind9]
+eol = "bind-9"
+cve = ["isc / bind", "isc / bind 9", "isc / bind9", "isc / bind_9"]
+detectors = [{ package = "bind9" }, { package = "bind" }]
+
+[certbot]
+detectors = [{ command = "/usr/local/bin/certbot --version" }, { package = "certbot" }]
+
+[corosync]
+detectors = [{ package = "corosync" }]
+
+[dnsmasq]
+detectors = [{ package = "dnsmasq-base" }, { package = "dnsmasq" }]
+
+[dovecot]
+eol = "dovecot"
+detectors = [{ package = "dovecot-core" }, { package = "dovecot" }]
+
+[dsniff]
+detectors = [{ package = "dsniff" }]
+
+[freeradius]
+detectors = [{ package = "freeradius" }]
+
+[keepalived]
+detectors = [{ package = "keepalived" }]
+
+[nmap]
+detectors = [{ package = "nmap" }]
+
+[nscd]
+detectors = [{ package = "nscd" }]
+
+[nslcd]
+detectors = [{ package = "nslcd" }, { package = "nss-pam-ldapd" }]
+
+[nullmailer]
+detectors = [{ package = "nullmailer" }]
+
+[openssh_server]
+detectors = [{ package = "openssh-server" }]
+
+[openssl]
+eol = "openssl"
+detectors = [{ package = "openssl" }, { command = "/usr/local/bin/openssl version" }]
+
+[openvpn]
+eol = "openvpn"
+detectors = [{ package = "openvpn" }]
+
+[pacemaker]
+detectors = [{ package = "pacemaker" }]
+
+[postfix]
+eol = "postfix"
+detectors = [{ package = "postfix" }]
+
+[procmail]
+detectors = [{ package = "procmail" }]
+
+[samba]
+detectors = [{ package = "samba" }]
+
+[socat]
+detectors = [{ package = "socat" }]
+
+[systemd]
+detectors = [{ package = "systemd" }]
+
+[tcpdump]
+detectors = [{ package = "tcpdump" }]
+
+[tftpd-hpa]
+detectors = [{ package = "tftpd-hpa" }, { package = "tftp-server" }]
+
+[vsftpd]
+detectors = [{ package = "vsftpd" }]
+
+[wireshark]
+eol = "wireshark"
+detectors = [{ package = "wireshark-common" }, { package = "tshark" }, { package = "wireshark-cli" }]
+
+# Command-line tools exposed to untrusted content
+
+[ffmpeg]
+eol = "ffmpeg"
+detectors = [{ package = "ffmpeg" }, { package = "ffmpeg-free" }]
+
+[graphviz]
+detectors = [{ package = "graphviz" }]
+
+[links]
+detectors = [{ package = "links" }]
+
+[lynx]
+detectors = [{ package = "lynx" }]
+
+[mutt]
+detectors = [{ package = "mutt" }]
+
+[pdftk]
+detectors = [{ package = "pdftk-java" }, { package = "pdftk" }]
+
+[poppler-utils]
+detectors = [{ package = "poppler-utils" }]
+
+[qpdf]
+detectors = [{ package = "qpdf" }]
+
+[w3m]
+detectors = [{ package = "w3m" }]

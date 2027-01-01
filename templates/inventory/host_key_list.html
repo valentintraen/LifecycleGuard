@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Host keys to approve" %}{% endblock %}
+{% block heading %}{% translate "Host keys to approve" %}{% endblock %}
+{% block content %}
+<p>{% translate "A password is only sent to a server whose host key was approved here. Compare each fingerprint with the one displayed on the server itself by" %} <code>ssh-keygen -lf</code> {% translate "and the file shown." %}</p>
+<form method="post" class="wide" autocomplete="off">
+  {% csrf_token %}
+  {% if can_select %}{% include "pages/select_all.html" %}{% endif %}
+  <div class="table">
+  <table role="table">
+    <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Approve" %}</th><th role="columnheader" scope="col">{% translate "Server" %}</th><th role="columnheader" scope="col">{% translate "Address" %}</th><th role="columnheader" scope="col">{% translate "Fingerprint" %}</th></tr></thead>
+    <tbody role="rowgroup">
+    {% for server in servers %}
+      <tr role="row">
+        <td role="cell" data-label="{% translate "Approve" %}"><input type="checkbox" name="key" value="{{ server.pk }}:{{ server.pending_fingerprint }}" aria-label="{% blocktranslate with name=server.name %}Approve {{ name }}{% endblocktranslate %}"{% if request.GET.select == "all" and not server.has_changed_key %} checked{% endif %}></td>
+        <th role="rowheader" data-label="{% translate "Server" %}" scope="row"><a href="{% url 'server_detail' server.pk %}">{{ server.name }}</a></th>
+        <td role="cell" data-label="{% translate "Address" %}">{{ server.address }}:{{ server.port }}</td>
+        <td role="cell" data-label="{% translate "Fingerprint" %}"><code>{{ server.pending_fingerprint }}</code><br>{{ server.pending_host_key_file }}{% if server.has_changed_key %}<br><strong>{% translate "Changed." %}</strong> {% translate "Accepted before" %}{% colon %} <code>{{ server.fingerprint }}</code>{% endif %}</td>
+      </tr>
+    {% empty %}
+      <tr role="row"><td role="cell" colspan="4">{% translate "Nothing to approve." %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if servers %}<p>{% translate "Changed keys are never selected with the others: check them one by one." %}</p>
+  <button>{% translate "Approve the selected keys" %}</button>{% endif %}
+</form>
+{% endblock %}

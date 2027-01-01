@@ -1,0 +1,28 @@
+{% if not cves.is_checked and not cves.is_compared and not cves.to_decide and user.is_admin %}<p><a class="button" href="{% url 'nvdproduct_match' row.component_id %}">{% translate "Choose the products" %}</a></p>{% endif %}
+{% if cves.is_checked %}
+<dl><dt>{% translate "Products" %}</dt><dd>{% for name in cves.products %}<div>{{ name }}</div>{% endfor %}</dd></dl>
+{% if cves.is_uncertain and cves.total %}<div class="warning"><strong>{% translate "Fixes may have been ported." %}</strong> {% translate "It is not certain who supplies this package. A supplier can fix a CVE without changing the version: check its own notes. The CVEs stay displayed." %}</div>{% endif %}
+{% if sections.affected %}<h2 id="affected">{% blocktranslate with number=sections.affected|length %}Affected: {{ number }}{% endblocktranslate %}</h2>
+{% include "matching/result_table.html" with rows=pages.affected %}{% include "collect/section_pages.html" with page=pages.affected %}{% endif %}
+{% if sections.author %}<h2 id="author">{% blocktranslate with number=sections.author|length %}Affected, according to the author of the CVE: {{ number }}{% endblocktranslate %}</h2>
+<p>{% translate "The NVD did not analyze these CVEs." %}</p>
+{% include "matching/result_table.html" with rows=pages.author %}{% include "collect/section_pages.html" with page=pages.author %}{% endif %}
+{% if sections.review %}<h2 id="review">{% blocktranslate with number=sections.review|length %}To review: {{ number }}{% endblocktranslate %}</h2>
+<p>{% translate "The published data is not enough to say if this version is affected." %}</p>
+{% if review_reasons|length > 1 %}<ul>{% for reason, number in review_reasons %}<li>{{ reason|tr }} <strong>{{ number }}</strong></li>{% endfor %}</ul>{% endif %}
+<details{% if pages.review.is_asked %} open{% endif %}><summary>{% blocktranslate count number=sections.review|length %}Show the {{ number }} CVE to review{% plural %}Show the {{ number }} CVEs to review{% endblocktranslate %}</summary>{% include "matching/result_table.html" with rows=pages.review %}{% include "collect/section_pages.html" with page=pages.review %}</details>{% endif %}
+{% if sections.apart %}<h2 id="apart">{% blocktranslate with number=sections.apart|length %}CVEs counted apart: {{ number }}{% endblocktranslate %}</h2>
+<p>{% include "exemptions/apart.html" %}</p>
+{% include "matching/result_table.html" with rows=pages.apart %}{% include "collect/section_pages.html" with page=pages.apart %}{% endif %}
+{% endif %}
+{% if sections.closed %}<h2 id="closed">{% blocktranslate with number=sections.closed|length %}Closed: {{ number }}{% endblocktranslate %}</h2>
+<details{% if pages.closed.is_asked %} open{% endif %}><summary>{% translate "Show the closed CVEs, with the reason" %}</summary>
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "CVE" %}</th><th role="columnheader" scope="col">{% translate "Reason" %}</th><th role="columnheader" scope="col">{% translate "First seen (UTC)" %}</th><th role="columnheader" scope="col">{% translate "Closed (UTC)" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for item in pages.closed %}<tr role="row"><th role="rowheader" data-label="{% translate "CVE" %}" scope="row" class="date"><a href="{% url 'cve_detail' item.cve %}">{{ item.cve }}</a></th><td role="cell" data-label="{% translate "Reason" %}">{{ item.closing_reason|tr }}</td><td role="cell" data-label="{% translate "First seen (UTC)" %}" class="date">{{ item.opened_at|date:"Y-m-d H:i" }}</td><td role="cell" data-label="{% translate "Closed (UTC)" %}" class="date">{{ item.closed_at|date:"Y-m-d H:i" }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>{% include "collect/section_pages.html" with page=pages.closed %}</details>{% endif %}

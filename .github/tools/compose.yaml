@@ -1,0 +1,20 @@
+# The images that the CI runs, in a file that Dependabot reads. Nothing here is installed.
+name: lifecycleguard-tools
+
+services:
+  gitleaks:
+    image: ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+    volumes: ["../..:/repo:ro"]
+  # Only what the scan needs: neither the socket of Docker, nor the repository.
+  grype:
+    image: anchore/grype:v0.124.0@sha256:4a04a5aa499cf7b31034a7a64adc098d642ab35b76535db878503dfacf8e9a77
+    environment:
+      GRYPE_DB_CACHE_DIR: /database
+      GRYPE_DB_AUTO_UPDATE: "false"
+      GRYPE_CHECK_FOR_APP_UPDATE: "false"
+    volumes:
+      - database:/database
+      - ${SCANNED:-./empty}:/scanned:ro
+
+volumes:
+  database:

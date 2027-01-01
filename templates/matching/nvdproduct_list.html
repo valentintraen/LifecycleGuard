@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}{% translate "CVE products" %}{% endblock %}
+{% block heading %}{% translate "CVE products" %}{% endblock %}
+{% block content %}
+{% if not worker_is_alive %}{% include "jobs/worker_warning.html" %}{% endif %}
+{% if not is_listed %}{% include "matching/not_listed.html" %}{% endif %}
+<p>{% translate "What does not come from the distribution of a server is compared with the CVEs of the NVD, under the names chosen here. The products without doubt are chosen automatically. A person decides for the others, and can leave out any product: it never comes back alone." %}</p>
+<p>{% blocktranslate %}The libraries and the code of other software that a component can contain are not detected. An admin can declare them in the field "Contains code of" of the component: their CVEs are then to review.{% endblocktranslate %}</p>
+{% if number %}<h2>{% blocktranslate %}Waiting for a decision: {{ number }}{% endblocktranslate %}</h2>
+{% include "matching/nvdproduct_table.html" with rows=waiting can_select=False %}
+{% else %}<p>{% translate "No component waits for a decision." %}</p>{% endif %}
+{% if manual %}<h2>{% blocktranslate with number=manual|length %}Chosen by a person: {{ number }}{% endblocktranslate %}</h2>
+<form method="post" action="{% url 'nvdproduct_automatic' %}" class="wide" autocomplete="off">{% csrf_token %}
+{% include "matching/nvdproduct_table.html" with rows=manual can_select=True %}
+</form>{% endif %}
+{% if others or not number and not manual %}<h2>{% blocktranslate with number=others|length %}Other components: {{ number }}{% endblocktranslate %}</h2>
+{% include "matching/nvdproduct_table.html" with rows=others can_select=False %}{% endif %}
+{% endblock %}

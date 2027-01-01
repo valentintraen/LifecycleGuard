@@ -1,0 +1,10 @@
+{% extends "base.html" %}
+{% block title %}{% blocktranslate %}Revoke {{ token }}{% endblocktranslate %}{% endblock %}
+{% block heading %}{% blocktranslate %}Revoke {{ token }}{% endblocktranslate %}{% endblock %}
+{% block content %}
+<p>{% translate "The application that uses this token loses its access at once. This cannot be undone: a new token can be created." %}</p>
+<form method="post">
+  {% csrf_token %}
+  <button class="danger">{% translate "Revoke" %}</button> <a href="{% url 'token_list' %}">{% translate "Cancel" %}</a>
+</form>
+{% endblock %}

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Home" %}{% endblock %}
+{% block heading %}{% translate "Home" %}{% endblock %}
+{% block content %}
+{% if nvd_waits %}{% include "nvd/waiting.html" %}{% endif %}
+{% if waiting %}<section class="warning" aria-labelledby="waiting"><h2 id="waiting">{% translate "Waiting for your decision" %}</h2>
+<ul>{% for text, number, page, query in waiting %}<li><a href="{% url page %}{{ query }}">{{ text|tr }}{% colon %} {{ number }}</a></li>{% endfor %}</ul></section>{% endif %}
+{% for text, page in warnings %}<p class="warning">{{ text|tr }} <a href="{% url page %}">{% translate "See the details" %}</a></p>{% endfor %}
+{% if late %}<p class="warning"><a href="{% url 'server_list' %}?seen=late">{% blocktranslate count late=late %}{{ late }} server not collected for more than 3 days{% plural %}{{ late }} servers not collected for more than 3 days{% endblocktranslate %}</a>, {% blocktranslate count number=late %}or never: what is displayed about it may have changed.{% plural %}or never: what is displayed about them may have changed.{% endblocktranslate %}</p>{% endif %}
+{% include "dashboards/missing.html" %}
+<ul class="tiles">
+  {% for key, state, on_servers, versions in states %}<li class="tile {{ state.tone }}"><span>{{ state|tr }}</span><a href="{% url 'server_list' %}?state={{ key }}" aria-label="{% blocktranslate with state=state|tr %}{{ on_servers }} servers: {{ state }}{% endblocktranslate %}">{{ on_servers }}</a><span class="helptext">{% blocktranslate count number=on_servers %}server,{% plural %}servers,{% endblocktranslate %} <a href="{% url 'software_list' %}?state={{ key }}" aria-label="{% blocktranslate with state=state|tr %}{{ versions }} versions: {{ state }}{% endblocktranslate %}">{% blocktranslate count versions=versions %}{{ versions }} version{% plural %}{{ versions }} versions{% endblocktranslate %}</a></span></li>
+  {% endfor %}<li class="tile p1"><span>{% translate "Urgent CVEs (P1)" %}</span>{% if versions %}<a href="{% url 'cve_list' %}?priority=1" aria-label="{% blocktranslate %}{{ urgent }} urgent CVEs{% endblocktranslate %}">{{ urgent }}</a>{% else %}<strong class="words">{% translate "Unknown" %}</strong>{% endif %}<span class="helptext">{% if exploited %}<a href="{% url 'cve_list' %}?exploited=yes">{% blocktranslate %}{{ exploited }} known to be exploited{% endblocktranslate %}</a>{% elif not is_complete %}{% translate "not everything was checked" %}{% elif exploited_unknown %}{% blocktranslate count exploited_unknown=exploited_unknown %}not known if {{ exploited_unknown }} is exploited{% plural %}not known if {{ exploited_unknown }} are exploited{% endblocktranslate %}{% else %}{% translate "none known to be exploited" %}{% endif %}</span></li>
+</ul>
+<h2>{% translate "End of life" %}</h2>
+{% include "lifecycle/data_status.html" %}
+<p><a href="{% url 'server_list' %}" aria-label="{% blocktranslate %}{{ servers }} servers in total{% endblocktranslate %}">{% blocktranslate count servers=servers %}{{ servers }} server{% plural %}{{ servers }} servers{% endblocktranslate %}</a>, <a href="{% url 'software_list' %}" aria-label="{% blocktranslate %}{{ versions }} versions in total{% endblocktranslate %}">{% blocktranslate count versions=versions %}{{ versions }} version{% plural %}{{ versions }} versions{% endblocktranslate %}</a>. {% translate "A server has the worst state of its versions." %} {% if partly %}<a href="{% url 'server_list' %}?state=partly">{% blocktranslate count partly=partly %}{{ partly }} server{% plural %}{{ partly }} servers{% endblocktranslate %}</a> {% blocktranslate count number=partly %}has something unknown: a version without a known state, a component that could not be determined, or nothing found at all.{% plural %}have something unknown: a version without a known state, a component that could not be determined, or nothing found at all.{% endblocktranslate %}{% endif %}</p>
+{% if decommissioned %}<p class="helptext">{% blocktranslate with number=decommissioned %}Decommissioned servers, counted nowhere on this page: {{ number }}.{% endblocktranslate %} <a href="{% url 'server_list' %}?status=decommissioned">{% translate "See them" %}</a></p>{% endif %}
+<div class="panels">
+<section class="panel"><h2>{% translate "Servers by state" %}</h2>
+{% include "charts/share.html" with chart=servers_by_state keep_zero=1 unit="servers" empty="No server yet." %}
+</section>
+<section class="panel"><h2>{% translate "Versions by state" %}</h2>
+{% include "charts/share.html" with chart=versions_by_state keep_zero=1 unit="versions" empty="No version is known yet." %}
+</section>
+<section class="panel full"><h2>{% translate "Versions that reach their end of life" %}</h2>
+<p class="helptext">{% translate "By month, for the next 12 months." %} <a href="{% url 'calendar' %}">{% translate "Open the calendar" %}</a></p>
+{% include "charts/columns.html" with chart=coming empty="No known end of life in the next 12 months." %}
+</section>
+</div>
+<h2>{% translate "CVEs" %}</h2>
+{% include "scores/data_status.html" %}
+{% if cves_dated_at %}<p>{% blocktranslate with cves_dated_at=cves_dated_at|date:"Y-m-d" %}Oldest data of CVEs that was compared: {{ cves_dated_at }}.{% endblocktranslate %}</p>{% endif %}
+{% if exploited %}<p class="warning"><strong><a href="{% url 'cve_list' %}?exploited=yes">{% blocktranslate count exploited=exploited %}{{ exploited }} open CVE{% plural %}{{ exploited }} open CVEs{% endblocktranslate %}</a> {% translate "known to be exploited." %}</strong></p>{% endif %}
+{% if priorities %}<p>{% translate "Each CVE is counted once. Those marked as not concerned are not, nor those that a distribution considers unimportant, unless they are known to be exploited." %}</p>{% elif apart %}<p>{% translate "No other CVE found" %}{% if unchecked %}, {% translate "but not everything could be checked" %}{% endif %}.</p>{% elif versions and not unchecked %}<p>{% translate "No open CVE in the versions that were compared" %}{% if marked %}, {% blocktranslate %}except {{ marked }} marked as not concerned{% endblocktranslate %}{% endif %}.{% if is_only_fixed %} {% translate "For the systems of the Red Hat family, the CVEs without a fix are not published." %}{% endif %}</p>{% else %}<p><strong>{% translate "Unknown" %}</strong>{% colon %} {% translate "no open CVE was found, but not everything could be checked." %}</p>{% endif %}
+{% if apart %}<p class="warning"><strong><a href="{% url 'cve_list' %}?counted=apart">{% blocktranslate %}CVEs counted apart: {{ apart }}{% endblocktranslate %}</a></strong> {% blocktranslate %}(servers: {{ apart_servers }}). They are not in the numbers and the charts of this page.{% endblocktranslate %} {% include "exemptions/apart.html" %}</p>{% endif %}
+{% if split %}<p class="warning"><strong>{% blocktranslate %}Open CVEs that are also counted apart on other servers: {{ split }}.{% endblocktranslate %}</strong> {% translate "They are in the list of the open CVEs, and their line gives the number of these servers." %}</p>{% endif %}
+{% if unchecked %}<p class="warning"><a href="{% url 'software_list' %}?cves=unchecked">{% blocktranslate count unchecked=unchecked %}{{ unchecked }} version not checked, or not completely{% plural %}{{ unchecked }} versions not checked, or not completely{% endblocktranslate %}</a>{% colon %} {% blocktranslate count number=unchecked %}it can have CVEs that are not counted here.{% plural %}they can have CVEs that are not counted here.{% endblocktranslate %}</p>{% endif %}
+{% if priorities or software_ranking %}<div class="panels">
+{% if priorities %}<section class="panel"><h2>{% translate "Open CVEs by priority" %}</h2>
+{% include "charts/share.html" with chart=by_priority unit="CVEs" %}
+</section>
+<section class="panel"><h2>{% translate "Open CVEs by severity (CVSS)" %}</h2>
+{% include "charts/share.html" with chart=by_severity unit="CVEs" %}
+</section>{% endif %}
+<section class="panel"><h2>{% translate "Software with the most open CVEs" %}</h2>
+{% include "charts/ranking.html" with rows=software_ranking legend=by_priority.parts %}
+{% if software_left %}<p class="warning">{% blocktranslate count number=software_left %}{{ number }} other software has CVEs counted apart, and is not in these lines.{% plural %}{{ number }} others have CVEs counted apart, and are not in these lines.{% endblocktranslate %} <a href="{% url "cve_list" %}?counted=apart">{% translate "See these CVEs" %}</a></p>{% endif %}
+</section>
+<section class="panel"><h2>{% translate "Servers with the most open CVEs" %}</h2>
+{% include "charts/ranking.html" with rows=server_ranking legend=by_priority.parts %}
+{% if servers_left %}<p class="warning">{% blocktranslate count number=servers_left %}{{ number }} other server has CVEs counted apart, and is not in these lines.{% plural %}{{ number }} other servers have CVEs counted apart, and are not in these lines.{% endblocktranslate %} <a href="{% url "cve_list" %}?counted=apart">{% translate "See these CVEs" %}</a></p>{% endif %}
+</section>
+{% if priorities %}<section class="panel full"><h2>{% translate "Open CVEs by the day when they were found" %}</h2>
+<p class="helptext">{% translate "Last 30 days. The first comparison of a new version finds all of its CVEs on the same day." %}{% if apart %} {% translate "The CVEs counted apart are not included." %}{% endif %}</p>
+{% include "charts/columns.html" with chart=first_seen empty="None in the last 30 days." %}
+</section>{% endif %}
+</div>{% endif %}
+{% if worst %}<h2>{% translate "Servers to look at first" %}</h2>
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Server" %}</th><th role="columnheader" scope="col">{% translate "End of life" %}</th><th role="columnheader" scope="col">{% translate "Open CVEs" %}</th><th role="columnheader" scope="col">{% translate "Last collection" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for item in worst %}<tr role="row"><th role="rowheader" data-label="{% translate "Server" %}" scope="row"><a href="{% url 'dashboard_server' %}?server={{ item.server.pk }}">{{ item.server }}</a></th><td role="cell" data-label="{% translate "End of life" %}">{% include "dashboards/state.html" with state=item.row.state %}{% if item.row.unknown %}<div class="helptext">{% blocktranslate count unknown=item.row.unknown %}{{ unknown }} version with an unknown state{% plural %}{{ unknown }} versions with an unknown state{% endblocktranslate %}</div>{% endif %}</td><td role="cell" data-label="{% translate "Open CVEs" %}">{% if item.cves.found %}<strong>{{ item.cves.found|length }}</strong>{% include "scores/counts.html" with counts=item.counts %}{% if item.cves.apart %}<div>{% blocktranslate with number=item.cves.apart|length %}{{ number }} counted apart, kernel without a known package{% endblocktranslate %}</div>{% endif %}{% if not item.cves.is_known %}<div class="helptext">{% translate "Not complete" %}</div>{% endif %}{% if item.cves.aside %}<div class="helptext">{% blocktranslate with number=item.cves.aside %}Set aside, not verified: {{ number }}{% endblocktranslate %}</div>{% endif %}{% else %}{% include "dashboards/no_cve.html" with cves=item.cves %}{% endif %}</td><td role="cell" data-label="{% translate "Last collection" %}">{% if item.row.last_success %}<span class="date">{{ item.row.last_success|date:"Y-m-d H:i" }}</span>{% if item.row.is_late %}<div class="helptext">{% translate "More than 3 days ago" %}</div>{% endif %}{% else %}{% translate "Never" %}{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+<h2>{% translate "Last 24 hours" %}</h2>
+<p><a href="{% url 'cve_list' %}?since=24h">{% blocktranslate count new_cves=new_cves %}{{ new_cves }} open CVE{% plural %}{{ new_cves }} open CVEs{% endblocktranslate %}</a> {% translate "found for the first time on a version." %}{% if apart %} {% translate "The CVEs counted apart are not included." %}{% endif %} {% if changes_total %}<a href="{% url 'change_list' %}">{% blocktranslate count changes_total=changes_total %}{{ changes_total }} change of software{% plural %}{{ changes_total }} changes of software{% endblocktranslate %}</a>{% else %}{% translate "No change of software was seen" %}{% if late %} {% translate "on the servers that were collected" %}{% endif %}.{% endif %}</p>
+{% if changes %}{% include "dashboards/change_table.html" with rows=changes %}{% endif %}
+{% endblock %}

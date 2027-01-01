@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Software" %}{% endblock %}
+{% block heading %}{% translate "Software" %}{% endblock %}
+{% block content %}
+{% include "lifecycle/data_status.html" %}
+{% include "scores/data_status.html" %}
+<form method="get" class="filters" role="search">
+  {{ form }}
+  {% include "pages/sort_field.html" %}
+  <button>{% translate "Filter" %}</button>
+</form>
+{% include "dashboards/left_out.html" %}
+<p>{% blocktranslate count count=page.paginator.count %}{{ count }} version{% plural %}{{ count }} versions{% endblocktranslate %}</p>
+{% include "dashboards/missing.html" %}
+{% include "dashboards/export.html" with table="software" %}
+{% include "pages/sorted.html" %}
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row">{% sort_header "component" %}{% sort_header "version" %}{% sort_header "eol" %}{% sort_header "cves" %}{% sort_header "servers" %}</tr></thead>
+  <tbody role="rowgroup">
+  {% for version in page %}<tr role="row"><th role="rowheader" data-label="{% translate "Component" %}" scope="row"><a href="{% url 'software_detail' version.component.pk %}">{{ version.component }}</a></th><td role="cell" data-label="{% translate "Version" %}"><strong>{{ version.version }}</strong></td><td role="cell" data-label="{% translate "End of life" %}" class="eol">{% include "lifecycle/state.html" with eol=version.eol %}</td><td role="cell" data-label="{% translate "CVEs" %}" class="cves">{% include "dashboards/version_cves.html" %}</td><td role="cell" data-label="{% translate "Servers" %}">{{ version.servers|length }}{% if version.old_servers %}<div class="helptext">{% blocktranslate with number=version.old_servers|length %}{{ number }} not collected for more than 3 days{% endblocktranslate %}</div>{% endif %}</td></tr>
+  {% empty %}<tr role="row"><td role="cell" colspan="5">{% if missing %}{% translate "Nothing that was found matches, but some versions can be missing." %}{% else %}{% translate "No version matches." %}{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="helptext">{% translate "A version has several lines when the answer about its end of life is not the same everywhere: a package of a distribution follows its system." %}</p>
+{% include "pages.html" %}
+{% endblock %}

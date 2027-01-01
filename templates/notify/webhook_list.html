@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Webhooks" %}{% endblock %}
+{% block heading %}{% translate "Webhooks" %}{% endblock %}
+{% block content %}
+{% if not worker_is_alive %}{% include "jobs/worker_warning.html" %}{% endif %}
+<p>{% translate "A contact point is a tool of yours that receives messages: a chat, a ticket system, a monitoring tool. A notification says what it is told, and when. The messages contain names of servers and software: only choose sites that may read them." %}</p>
+<h2>{% translate "Notifications" %}</h2>
+<p>{% if contacts %}<a class="button" href="{% url 'notification_new' %}">{% translate "Add a notification" %}</a> {% endif %}<a href="{% url 'webhook_messages' %}">{% translate "Messages sent" %}</a></p>
+<div class="table">
+<table role="table">
+  <caption class="hidden">{% translate "Notifications" %}</caption>
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Name" %}</th><th role="columnheader" scope="col">{% translate "What it tells" %}</th><th role="columnheader" scope="col">{% translate "Contact point" %}</th><th role="columnheader" scope="col">{% translate "When" %}</th><th role="columnheader" scope="col">{% translate "State" %}</th><th role="columnheader" scope="col">{% translate "Actions" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for notification in notifications %}
+    <tr role="row">
+      <th role="rowheader" data-label="{% translate "Name" %}" scope="row">{{ notification }}</th>
+      <td role="cell" data-label="{% translate "What it tells" %}">{{ notification.get_template_display|tr }}{% if notification.template == "cve" %}<div class="helptext">{{ notification.get_threshold_display|tr }}</div>{% elif notification.template == "eol" %}<div class="helptext">{% blocktranslate with days=notification.days %}In less than {{ days }} days{% endblocktranslate %}</div>{% endif %}<div class="helptext">{{ notification.get_grouping_display|tr }}</div>{% if notification.is_limited %}<div>{% if notification.tags.all %}{% include "inventory/tags.html" with tags=notification.tags.all %}{% else %}<strong>{% translate "Its tags were deleted: nothing is told about the servers" %}</strong>{% endif %}</div>{% endif %}</td>
+      <td role="cell" data-label="{% translate "Contact point" %}">{{ notification.contact }}</td>
+      <td role="cell" data-label="{% translate "When" %}">{{ notification.get_frequency_display|tr }}{% if notification.frequency == "week" %}<div class="helptext">{{ notification.get_weekday_display|tr }}, {{ notification.at|time:"H:i" }}, {{ notification.time_zone }}</div>{% elif notification.frequency == "day" %}<div class="helptext">{{ notification.at|time:"H:i" }}, {{ notification.time_zone }}</div>{% endif %}</td>
+      <td role="cell" data-label="{% translate "State" %}">{% if not notification.is_enabled %}<span class="badge plain">{% translate "Disabled" %}</span>{% elif not notification.contact.is_enabled %}<span class="badge plain">{% translate "Contact point disabled" %}</span>{% else %}<span class="badge supported">{% translate "Enabled" %}</span>{% endif %}</td>
+      <td role="cell" data-label="{% translate "Actions" %}"><form method="post" action="{% url 'notification_test' notification.pk %}">{% csrf_token %}<button class="link" aria-label="{% blocktranslate %}Send an example of {{ notification }}{% endblocktranslate %}">{% translate "Example" %}</button></form> <a href="{% url 'notification_edit' notification.pk %}" aria-label="{% blocktranslate %}Edit {{ notification }}{% endblocktranslate %}">{% translate "Edit" %}</a> <a href="{% url 'notification_delete' notification.pk %}" aria-label="{% blocktranslate %}Delete {{ notification }}{% endblocktranslate %}">{% translate "Delete" %}</a></td>
+    </tr>
+  {% empty %}
+    <tr role="row"><td role="cell" colspan="6">{% if contacts %}{% translate "No notification yet: nothing is told." %}{% else %}{% translate "Add a contact point first." %}{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<h2>{% translate "Contact points" %}</h2>
+<p><a class="button" href="{% url 'contact_create' %}">{% translate "Add a contact point" %}</a></p>
+<div class="table">
+<table role="table">
+  <caption class="hidden">{% translate "Contact points" %}</caption>
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Name" %}</th><th role="columnheader" scope="col">{% translate "Site" %}</th><th role="columnheader" scope="col">{% translate "State" %}</th><th role="columnheader" scope="col">{% translate "Notifications" %}</th><th role="columnheader" scope="col">{% translate "Last message" %}</th><th role="columnheader" scope="col">{% translate "Actions" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for contact in contacts %}
+    <tr role="row">
+      <th role="rowheader" data-label="{% translate "Name" %}" scope="row">{{ contact }}</th>
+      <td role="cell" data-label="{% translate "Site" %}">{{ contact.place }}</td>
+      <td role="cell" data-label="{% translate "State" %}">{% if contact.is_enabled %}<span class="badge supported">{% translate "Enabled" %}</span>{% else %}<span class="badge plain">{% translate "Disabled" %}</span>{% endif %}</td>
+      <td role="cell" data-label="{% translate "Notifications" %}">{% if contact.number %}{{ contact.number }}{% else %}<strong>{% translate "None: it only sends tests" %}</strong>{% endif %}</td>
+      <td role="cell" data-label="{% translate "Last message" %}">{% if contact.last %}{% include "notify/delivery_state.html" with delivery=contact.last %}{% else %}{% translate "None yet" %}{% endif %}</td>
+      <td role="cell" data-label="{% translate "Actions" %}"><form method="post" action="{% url 'contact_test' contact.pk %}">{% csrf_token %}<button class="link" aria-label="{% blocktranslate %}Send a test message to {{ contact }}{% endblocktranslate %}">{% translate "Test" %}</button></form> <a href="{% url 'contact_edit' contact.pk %}" aria-label="{% blocktranslate %}Edit {{ contact }}{% endblocktranslate %}">{% translate "Edit" %}</a> <a href="{% url 'contact_delete' contact.pk %}" aria-label="{% blocktranslate %}Delete {{ contact }}{% endblocktranslate %}">{% translate "Delete" %}</a></td>
+    </tr>
+  {% empty %}
+    <tr role="row"><td role="cell" colspan="6">{% translate "No contact point yet." %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<h2>{% translate "Links of the messages" %}</h2>
+<p>{% translate "They start with" %} <strong>{{ site }}</strong>. <a href="{% url 'webhook_address' %}">{% translate "Change this address" %}</a></p>
+{% endblock %}

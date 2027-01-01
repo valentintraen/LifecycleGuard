@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Backups" %}{% endblock %}
+{% block heading %}{% translate "Backups" %}{% endblock %}
+{% block content %}
+{% if not worker_is_alive %}{% include "jobs/worker_warning.html" %}{% endif %}
+<p>{% translate "Last backup" %}{% colon %} <span class="badge {{ tone }}">{{ label|tr }}</span></p>
+{% if failed %}<p class="warning"><strong>{{ failed.0|date:"Y-m-d H:i" }}{% colon %}</strong> {{ failed.1|tr }}</p>{% endif %}
+<p class="warning"><strong>{% translate "ENCRYPTION_KEY is not in the backups." %}</strong> {% translate "Without it, the stored secrets cannot be read after a restore: SSH, proxy and webhooks. Keep a copy of it, from the file .env, in another place than the backups. Copy the backups to another machine too: here, they disappear with this one." %}</p>
+{% if blocked %}
+<p>{% translate "The application cannot make a backup yet: an administrator of the machine chooses the folder, in the file .env. See docs/backup.md. deploy/backup.sh works without it." %}</p>
+{% else %}
+<dl>
+  <dt>{% translate "Folder on the machine" %}</dt><dd><code>{{ root }}{% if settings.folder %}/{{ settings.folder }}{% endif %}</code> {% if settings.problem %}<div><strong>{{ settings.problem|tr }}</strong></div>{% endif %}<div class="helptext">{% if settings.checked_at %}{% blocktranslate with date=settings.checked_at|date:"Y-m-d H:i" %}Looked at on {{ date }}, UTC{% endblocktranslate %}{% else %}{% translate "Not looked at yet by the worker" %}{% endif %}</div></dd>
+  <dt>{% translate "Schedule" %}</dt><dd><a href="{% url 'schedule_edit' 'backup' %}">{% if schedule %}{% blocktranslate with date=schedule.next_run_at|date:"Y-m-d H:i" %}Next run on {{ date }}, UTC{% endblocktranslate %}{% else %}{% translate "Disabled" %}{% endif %}</a></dd>
+  <dt>{% translate "Backups to keep" %}</dt><dd>{{ settings.keep }}</dd>
+</dl>
+<form method="post" action="{% url 'backup_run' %}">{% csrf_token %}<button{% if is_running %} disabled{% endif %}>{% if is_running %}{% translate "A backup is running" %}{% else %}{% translate "Back up now" %}{% endif %}</button></form>
+{% endif %}
+<p><a href="{% url 'backup_settings' %}">{% translate "Settings of the backups" %}</a></p>
+<h2>{% translate "Known backups" %}</h2>
+<p>{% translate "A backup is restored on the machine, never from here. The script asks for a confirmation, backs up the current data first, and refuses a backup of a more recent version. Times are in UTC." %}</p>
+{% if rows %}
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Date" %}</th><th role="columnheader" scope="col">{% translate "State" %}</th><th role="columnheader" scope="col">{% translate "Size" %}</th><th role="columnheader" scope="col">{% translate "Version" %}</th><th role="columnheader" scope="col">{% translate "To restore it" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for row in rows %}
+    <tr role="row">
+      <th role="rowheader" data-label="{% translate "Date" %}" scope="row" class="date">{{ row.made_at|date:"Y-m-d H:i" }}<div class="helptext">{{ row.name }}<br>{{ row.get_origin_display|tr }}</div></th>
+      <td role="cell" data-label="{% translate "State" %}">{{ row.get_status_display|tr }}{% if row.failure %}<div class="helptext">{{ row.failure|tr }}</div>{% endif %}{% if row.status == "good" or row.status == "found" %}{% if row.is_present is False %}<div><strong>{% translate "The file is no longer in the folder" %}</strong></div>{% elif row.is_present is None %}<div class="helptext">{% translate "Nobody can tell from here if the file is still there" %}</div>{% endif %}{% endif %}</td>
+      <td role="cell" data-label="{% translate "Size" %}">{% if row.size %}{{ row.size|filesizeformat }}{% else %}—{% endif %}</td>
+      <td role="cell" data-label="{% translate "Version" %}">{{ row.version|default:_("Not known") }}</td>
+      <td role="cell" data-label="{% translate "To restore it" %}">{% if row.command %}<details><summary>{% translate "Command, and what would be lost" %}</summary>
+        <pre class="command">{{ row.command }}</pre>
+        {% if row.has_unknown_folder %}<p>{% translate "Replace FOLDER with the folder of the machine that has this file: it was chosen for the script, and is not known here." %}</p>{% endif %}
+        <p><strong>{% translate "Everything saved after this date would be lost:" %}</strong> {% blocktranslate with changes=row.lost_changes collections=row.lost_collections %}lines of the audit log: {{ changes }}, collections: {{ collections }}.{% endblocktranslate %} {% translate "The servers, the accounts, their passwords and the decisions would be those of this date." %}</p></details>{% elif row.is_newer %}{% translate "Made by a more recent version: update LifecycleGuard first" %}{% else %}—{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "pages.html" %}
+{% else %}
+<p>{% translate "No backup is known." %}</p>
+{% endif %}
+{% endblock %}

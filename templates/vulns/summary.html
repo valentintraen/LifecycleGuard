@@ -1,0 +1,12 @@
+{% if not cves.is_checked %}<strong>{% translate "Not checked" %}</strong><div class="helptext">{{ cves.reason|tr }}</div>
+{% else %}{% if cves.fixed %}<div><strong>{% blocktranslate with fixed=cves.fixed %}{{ fixed }} fixed by an update{% endblocktranslate %}</strong></div>{% endif %}
+{% if cves.unfixed %}<div>{% blocktranslate with unfixed=cves.unfixed %}{{ unfixed }} without a fix{% endblocktranslate %}</div>{% endif %}
+{% if cves.undetermined %}<div>{% blocktranslate with undetermined=cves.undetermined %}{{ undetermined }} undetermined{% endblocktranslate %}</div>{% endif %}
+{% if cves.minor %}<div>{% blocktranslate with minor=cves.minor %}{{ minor }} unimportant{% endblocktranslate %}</div>{% endif %}
+{% if cves.is_unsure %}<div class="helptext">{% translate "The distribution considers some CVEs unimportant, without knowing if attackers use them." %}</div>{% endif %}
+{% include "exemptions/summary.html" %}
+{% if not cves.total %}<div>{% if cves.is_partial %}{% translate "None found, in incomplete data" %}{% elif cves.only_fixed %}{% translate "No missing security update" %}{% else %}{% translate "No known CVE" %}{% endif %}</div>{% endif %}
+{% if cves.only_fixed %}<div class="helptext">{% translate "CVEs without a fix are not published by this database." %}</div>{% endif %}
+{% if cves.is_partial %}<div class="helptext">{% translate "Some updates of Rocky Linux are missing from its public data. Check with dnf." %}</div>{% endif %}
+{% if cves.reason %}<div>{{ cves.reason|tr }}</div>{% endif %}
+<div class="helptext">{% blocktranslate with dated_at=cves.dated_at|date:"Y-m-d" %}Data of {{ dated_at }}{% endblocktranslate %}{% if cves.is_old %}, {% translate "more than 7 days old: it may have changed since" %}{% endif %}</div>{% endif %}

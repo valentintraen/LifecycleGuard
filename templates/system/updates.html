@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Updates" %}{% endblock %}
+{% block heading %}{% translate "Updates" %}{% endblock %}
+{% block content %}
+{% if not worker_is_alive %}{% include "jobs/worker_warning.html" %}{% endif %}
+<dl>
+  <dt>{% translate "Installed version" %}</dt><dd>{{ installed }}</dd>
+  <dt>{% translate "State" %}</dt><dd><span class="badge {{ row.tone }}">{{ row.label|tr }}</span>{% for text in row.details %}<div>{{ text|tr }}</div>{% endfor %}</dd>
+  <dt>{% translate "Last success" %}</dt><dd>{{ row.succeeded_at|date:"Y-m-d H:i"|default:"—" }}</dd>
+  <dt>{% translate "Last failure" %}</dt><dd>{{ row.failed_at|date:"Y-m-d H:i"|default:"—" }}</dd>
+  <dt>{% translate "Schedule" %}</dt><dd><a href="{% url 'schedule_edit' 'versions' %}">{% if schedule %}{% blocktranslate with date=schedule.next_run_at|date:"Y-m-d H:i" %}Next run on {{ date }}, UTC{% endblocktranslate %}{% else %}{% translate "Disabled" %}{% endif %}</a></dd>
+  <dt>{% translate "Official source" %}</dt><dd><code>github.com/{{ repository }}</code><div class="helptext">{% translate "It is fixed in the code, and is not a setting. Nothing about this installation, its servers or its version is sent." %}</div></dd>
+</dl>
+<form method="post" action="{% url 'schedule_run' 'versions' %}">{% csrf_token %}<button>{% translate "Check now" %}</button></form>
+<h2>{% translate "Install a version" %}</h2>
+<p>{% translate "The application never installs a version. An administrator of the machine does it, with this command. It only installs a version signed with the key of the project, after a backup and a confirmation:" %}</p>
+<pre class="command">deploy/update.sh</pre>
+<p>{% translate "To return to the version and the data of before the last update:" %}</p>
+<pre class="command">deploy/update.sh --back</pre>
+{% endblock %}

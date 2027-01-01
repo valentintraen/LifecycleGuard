@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Add a notification" %}{% endblock %}
+{% block heading %}{% translate "Add a notification" %}{% endblock %}
+{% block content %}
+{% if not has_contact %}<p class="warning"><a href="{% url 'contact_create' %}">{% translate "Add a contact point first." %}</a></p>{% endif %}
+<p>{% translate "Choose what to tell. The message is ready to be used, and can be changed. The same choice can be used several times, for example P1 at once and P2 every day." %}</p>
+<div class="table">
+<table role="table">
+  <caption class="hidden">{% translate "Ready messages" %}</caption>
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Message" %}</th><th role="columnheader" scope="col">{% translate "What it tells" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for key, item in templates %}
+    <tr role="row"><th role="rowheader" data-label="{% translate "Message" %}" scope="row"><a href="{% url 'notification_create' key %}">{{ item.label|tr }}</a></th><td role="cell" data-label="{% translate "What it tells" %}">{{ item.help|tr }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p><a href="{% url 'webhook_list' %}">{% translate "Cancel" %}</a></p>
+{% endblock %}

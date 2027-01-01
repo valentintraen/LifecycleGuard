@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Job runs" %}{% endblock %}
+{% block heading %}{% translate "Job runs" %}{% endblock %}
+{% block content %}
+{% if not worker_is_alive %}{% include "jobs/worker_warning.html" %}{% endif %}
+<p>{% blocktranslate %}Queued: {{ queued }}. Running: {{ running }}.{% endblocktranslate %} <a href="{{ request.get_full_path }}">{% translate "Refresh" %}</a></p>
+<form method="get" class="filters" role="search">
+  {{ form }}
+  <button>{% translate "Filter" %}</button>
+</form>
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Job" %}</th><th role="columnheader" scope="col">{% translate "Status" %}</th><th role="columnheader" scope="col">{% translate "Requested (UTC)" %}</th><th role="columnheader" scope="col">{% translate "By" %}</th><th role="columnheader" scope="col">{% translate "Duration" %}</th><th role="columnheader" scope="col">{% translate "Result" %}</th>{% if user.is_manager %}<th role="columnheader" scope="col">{% translate "Action" %}</th>{% endif %}</tr></thead>
+  <tbody role="rowgroup">
+  {% for job in page %}
+    <tr role="row">
+      <th role="rowheader" data-label="{% translate "Job" %}" scope="row">{{ job.get_type_display|tr }}{% if job.server %}{% colon %} <a href="{% url 'server_detail' job.server_id %}">{{ job.server }}</a>{% include "inventory/decommissioned.html" with server=job.server %}{% endif %}</th>
+      <td role="cell" data-label="{% translate "Status" %}">{{ job.get_status_display|tr }}</td>
+      <td role="cell" data-label="{% translate "Requested (UTC)" %}" class="date">{{ job.created_at|date:"Y-m-d H:i" }}</td>
+      <td role="cell" data-label="{% translate "By" %}">{{ job.requested_by|default:job.requested_with }}</td>
+      <td role="cell" data-label="{% translate "Duration" %}">{% if job.seconds is not None %}{{ job.seconds }} s{% endif %}</td>
+      <td role="cell" data-label="{% translate "Result" %}">{{ job.message|tr }}{% if job.is_normal is False %} {{ job.problem|tr }} {% translate "Nothing was set aside." %}{% endif %}{% if job.undetermined %}<details><summary>{% blocktranslate with number=job.undetermined|length %}Not determined: {{ number }}{% endblocktranslate %}</summary><ul>{% for item in job.undetermined %}<li><strong>{{ item.component }}</strong>{% colon %} {{ item.reason|tr }}</li>{% endfor %}</ul></details>{% endif %}{% if job.aside %}<details><summary>{% blocktranslate with number=job.aside|length %}Set aside, not verified: {{ number }}{% endblocktranslate %}</summary><ul>{% for item in job.aside %}<li><strong>{{ item.component }}</strong>{% colon %} {{ item.reason|tr }}</li>{% endfor %}</ul></details>{% endif %}</td>
+      {% if user.is_manager %}
+      <td role="cell" data-label="{% translate "Action" %}">{% if job.can_restart %}<form method="post" action="{% url 'job_restart' job.pk %}">{% csrf_token %}<button class="secondary" aria-label="{% blocktranslate with job=job|tr %}Restart: {{ job }}{% endblocktranslate %}">{% translate "Restart" %}</button></form>{% endif %}</td>
+      {% endif %}
+    </tr>
+  {% empty %}
+    <tr role="row"><td role="cell" colspan="7">{% translate "No job." %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "pages.html" %}
+{% endblock %}

@@ -1,0 +1,7 @@
+bash	ii 	5.2.15-2+b13	bash	5.2.15-2
+dash	ii 	0.5.12-2	dash	0.5.12-2
+hostname	ii 	3.23+nmu1	hostname	3.23+nmu1
+libc6	ii 	2.36-9+deb12u15	glibc	2.36-9+deb12u15
+login	ii 	1:4.13.1+dfsg1-0+deb12u1	shadow	1:4.13.1+dfsg1-0+deb12u1
+perl-base	ii 	5.36.0-7+deb12u4	perl	5.36.0-7+deb12u4
+tzdata	ii 	2026f-0+deb12u1	tzdata	2026f-0+deb12u1

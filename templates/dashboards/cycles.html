@@ -1,0 +1,13 @@
+{# cycles: boards.published_cycles #}
+{% if cycles %}{% if cycles.0.eol.source.is_manual %}<h2>{% translate "Versions entered by a person" %}</h2>
+<p class="helptext">{% translate "No product of endoflife.date is chosen for this software." %}</p>{% else %}<h2>{% blocktranslate with product=cycles.0.eol.source.product %}Cycles of the product {{ product }}{% endblocktranslate %}</h2>
+<p class="helptext">{% translate "Those that are used here, and those that are not at their end of life." %}</p>{% endif %}
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Cycle" %}</th><th role="columnheader" scope="col">{% translate "State" %}</th><th role="columnheader" scope="col">{% translate "End of life" %}</th><th role="columnheader" scope="col">{% translate "Released" %}</th><th role="columnheader" scope="col">{% translate "Last published" %}</th><th role="columnheader" scope="col">{% translate "Versions in use" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for cycle in cycles %}<tr role="row"><th role="rowheader" data-label="{% translate "Cycle" %}" scope="row"><strong>{{ cycle.name }}</strong></th><td role="cell" data-label="{% translate "State" %}">{% include "dashboards/state.html" with state=cycle.eol.state %}{% if cycle.eol.reason %}<div class="helptext">{{ cycle.eol.reason|tr }}</div>{% endif %}{% if cycle.eol.source.is_manual %}{% include "lifecycle/entered.html" with source=cycle.eol.source %}{% endif %}</td><td role="cell" data-label="{% translate "End of life" %}" class="date">{% if cycle.eol.date %}{{ cycle.eol.date|date:"Y-m-d" }}{% else %}{% translate "Not known" %}{% endif %}</td><td role="cell" data-label="{% translate "Released" %}" class="date">{% if cycle.eol.release_date %}{{ cycle.eol.release_date|date:"Y-m-d" }}{% else %}{% translate "Not known" %}{% endif %}</td><td role="cell" data-label="{% translate "Last published" %}">{% include "lifecycle/latest.html" with latest=cycle.eol.latest date=cycle.eol.latest_date %}</td><td role="cell" data-label="{% translate "Versions in use" %}">{{ cycle.versions|join:", "|default:_("None") }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>{% endif %}

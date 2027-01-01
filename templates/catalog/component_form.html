@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}{{ title|tr }}{% endblock %}
+{% block heading %}{{ title|tr }}{% endblock %}
+{% block content %}
+{# The action has no fragment: after a trial, saving must show the top of the page again. #}
+<form method="post" action="{{ request.path }}" class="wide" id="edit-form">
+  {% csrf_token %}
+  <div class="narrow">{{ form }}</div>
+  <h2 id="detectors">{% translate "Detectors" %}</h2>
+  <p>{% translate "A component is present as soon as one detector finds it. One is often enough; add more when the software has another name on some servers, such as" %} <code>apache2</code> {% translate "on Debian and" %} <code>httpd</code> {% translate "on Red Hat." %}</p>
+  <details>
+    <summary>{% translate "What to enter for each type" %}</summary>
+    <dl>
+      <dt>{% translate "Package" %}</dt><dd>{% translate "Name of an installed package." %} <code>*</code> {% translate "and" %} <code>[0-9]</code> {% translate "can be used" %}{% colon %} <code>postgresql-[0-9]*</code></dd>
+      <dt>{% translate "Command" %}</dt><dd>{% translate "Command run on the server, stopped after 15 seconds" %}{% colon %} <code>php --version</code></dd>
+      <dt>{% translate "Docker image" %}</dt><dd>{% translate "Image of a running container, without its tag" %}{% colon %} <code>n8nio/n8n</code> {% translate "or" %} <code>n8n</code></dd>
+      <dt>{% translate "HTTP request" %}</dt><dd>{% translate "Address requested from the server itself, and a pattern searched in the headers and the page" %}{% colon %} <code>http://localhost:8080</code> {% translate "with" %} <code>X-Jenkins: (.+)</code></dd>
+    </dl>
+  </details>
+  {{ form.detectors.management_form }}
+  {{ form.detectors.non_form_errors }}
+  {% for row in form.detectors %}
+  <fieldset class="detector">
+    <legend>{% blocktranslate with counter=forloop.counter %}Detector {{ counter }}{% endblocktranslate %}</legend>
+    {{ row }}
+  </fieldset>
+  {% endfor %}
+  <p><button>{% translate "Save" %}</button> <button name="action" value="add" class="secondary" formnovalidate formaction="#detectors">{% translate "Add a detector" %}</button> <a href="{% url cancel_url %}">{% translate "Cancel" %}</a></p>
+  <h2 id="try">{% translate "Try on a server" %}</h2>
+  <div class="narrow">{{ trial_form }}</div>
+  {# formnovalidate: detectors can be tried before the component has a name. #}
+  <button name="action" value="try" class="secondary" formnovalidate formaction="#result">{% translate "Try" %}</button> <span class="helptext">{% translate "Can take up to 45 seconds. The audit log keeps a trace of it." %}</span>
+</form>
+{% if trial %}
+<section aria-labelledby="result">
+  <h2 id="result">{% blocktranslate with state=trial.state|tr %}Result: {{ state }}{% endblocktranslate %}</h2>
+  {% if trial.system %}<p>{{ trial.system }}</p>{% endif %}
+  <div class="table">
+  <table role="table">
+    <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Detector" %}</th><th role="columnheader" scope="col">{% translate "State" %}</th><th role="columnheader" scope="col">{% translate "Found" %}</th><th role="columnheader" scope="col">{% translate "Version" %}</th><th role="columnheader" scope="col">{% translate "Full version" %}</th><th role="columnheader" scope="col">{% translate "Source package" %}</th></tr></thead>
+    <tbody role="rowgroup">
+    {% for detector, result, text in trial.rows %}
+      {% for package in result.found %}
+      <tr role="row"><td role="cell" data-label="{% translate "Detector" %}">{{ detector.get_type_display|tr }}{% colon %} {{ detector.target }}</td><td role="cell" data-label="{% translate "State" %}">{{ result.state|tr }}</td><td role="cell" data-label="{% translate "Found" %}">{{ package.name }}</td><td role="cell" data-label="{% translate "Version" %}"><strong>{{ package.version }}</strong>{% if result.reason %}<div class="helptext">{{ result.reason|tr }}</div>{% endif %}</td><td role="cell" data-label="{% translate "Full version" %}">{{ package.full_version }}</td><td role="cell" data-label="{% translate "Source package" %}">{{ package.source }}</td></tr>
+      {% empty %}
+      <tr role="row"><td role="cell" data-label="{% translate "Detector" %}">{{ detector.get_type_display|tr }}{% colon %} {{ detector.target }}</td><td role="cell" data-label="{% translate "State" %}">{{ result.state|tr }}</td><td role="cell" colspan="4">{{ result.reason|tr }}{% if text %}<details open><summary>{% translate "What the server answered" %}</summary><pre>{{ text }}</pre></details>{% endif %}</td></tr>
+      {% endfor %}
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if preview %}
+  <h3>{% translate "What a collection would keep" %}</h3>
+  {% if not preview.is_active %}<p><strong>{% translate "This component is not active: a collection would not look for it." %}</strong></p>{% endif %}
+  <p>{% translate "Every version found is kept. The same version found twice in the same way is one row." %}{% if preview.is_partial %} <strong>{% translate "A detector could not answer: the versions already known on a server would stay." %}</strong>{% endif %}</p>
+  <div class="table">
+  <table role="table">
+    <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Version" %}</th><th role="columnheader" scope="col">{% translate "Origin" %}</th><th role="columnheader" scope="col">{% translate "End of life" %}</th><th role="columnheader" scope="col">{% translate "Products of the CVEs" %}</th></tr></thead>
+    <tbody role="rowgroup">
+    {% for item in preview.rows %}
+      <tr role="row"><th role="rowheader" data-label="{% translate "Version" %}" scope="row">{{ item.row.version }}{% if item.row.full_version != item.row.version %}<div class="helptext">{{ item.row.full_version }}</div>{% endif %}</th><td role="cell" data-label="{% translate "Origin" %}">{{ item.row.get_origin_display|tr }}{% colon %} {{ item.row.name }}{% if item.row.repository %}<div class="helptext">{{ item.row.repository }}</div>{% endif %}</td><td role="cell" data-label="{% translate "End of life" %}" class="eol">{% include "lifecycle/state.html" with eol=item.eol %}</td><td role="cell" data-label="{% translate "Products of the CVEs" %}">{% if item.cves.names %}<strong>{{ item.cves.names }}</strong>{% endif %}{% if item.cves.to_decide %} <span class="badge unknown">{% translate "To decide" %}</span>{% endif %}{% if item.cves.reason %}<div>{{ item.cves.reason|tr }}</div>{% endif %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  </div>
+  {% if preview.contains %}<p>{% translate "The CVEs of the code that it contains will be looked for too:" %} {{ preview.contains }}</p>{% endif %}
+  <p class="helptext">{% translate "Nothing was saved, except the trace in the audit log. The CVEs themselves are compared after a real collection." %}</p>
+  {% else %}<p class="helptext">{% translate "Nothing was saved, except the trace in the audit log." %}</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

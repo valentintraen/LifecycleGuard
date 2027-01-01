@@ -1,0 +1,2 @@
+{# What a list does not count, with the link that displays it. #}
+{% if form.left_out %}<p class="helptext">{% blocktranslate with number=form.left_out %}Decommissioned servers, not in this list: {{ number }}.{% endblocktranslate %} <a href="?{{ form.decommissioned_query }}">{% translate "See them" %}</a></p>{% endif %}

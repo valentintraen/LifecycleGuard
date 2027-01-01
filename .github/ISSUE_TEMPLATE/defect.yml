@@ -1,0 +1,33 @@
+name: Defect
+description: Something is wrong, missing or not clear
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This page is public.** Paste no password, key, token, `.env` file, name of a server, internal address or name of an organization, in the text, the logs or the pictures.
+        Replace them: `web-1.example.com`, `192.0.2.10`. A vulnerability is reported [in private](https://github.com/valentintraen/LifecycleGuard/security).
+  - type: input
+    id: version
+    attributes: { label: Version, description: "In System state", placeholder: "1.0.0" }
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes: { label: What you did, description: "The page, the role of your account, and the steps" }
+    validations: { required: true }
+  - type: textarea
+    id: result
+    attributes: { label: What happened, and what you expected }
+    validations: { required: true }
+  - type: textarea
+    id: more
+    attributes:
+      label: Useful details
+      description: "For a wrong version or CVE: the system of the server, the software, its exact version, the CVE, and the page of its publisher"
+  - type: checkboxes
+    id: checked
+    attributes:
+      label: Before sending
+      options:
+        - label: I removed the secrets, the names of the servers, the internal addresses and the names of organizations, in the pictures too.
+          required: true

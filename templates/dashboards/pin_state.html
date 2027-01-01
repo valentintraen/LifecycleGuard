@@ -1,0 +1,2 @@
+{# answer: see catalog.pins.answer #}
+{% if answer == "followed" %}<span class="badge supported">{% translate "Followed" %}</span>{% elif answer == "forbidden" %}<span class="badge ended">{% translate "Forbidden version" %}</span>{% elif answer == "different" %}<span class="badge ending">{% translate "Not followed" %}</span>{% elif answer == "expression" %}<span class="badge unknown">{% translate "Not compared" %}</span>{% else %}<span class="badge plain">{% translate "Not a version" %}</span>{% endif %}

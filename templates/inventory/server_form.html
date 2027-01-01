@@ -1,0 +1,12 @@
+{% extends "pages/form.html" %}
+{% block fields %}{{ form.non_field_errors }}
+  {% for field in form.required_fields %}<div>{{ field.as_field_group }}</div>
+  {% endfor %}
+  <details{% if form.shows_options %} open{% endif %}>
+    <summary>{% translate "Tags, notes and suspension (optional)" %}</summary>
+    {% for field in form.optional_fields %}<div>{{ field.as_field_group }}</div>
+    {% endfor %}
+  </details>{% endblock %}
+{# The Enter key presses the first button. #}
+{% block save %}<button name="action" value="collect">{% translate "Save and collect" %}</button>
+  <button name="action" value="save" class="secondary">{% translate "Save" %}</button>{% endblock %}

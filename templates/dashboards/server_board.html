@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Software of a server" %}{% endblock %}
+{% block heading %}{% translate "Software of a server" %}{% endblock %}
+{% block content %}
+{% include "dashboards/filter_form.html" with button="Show" %}
+{% if not server %}<p>{% translate "Choose a server to see its software, the end-of-life dates, the CVEs and the pins." %}</p>
+{% else %}
+{% if server.decommissioned_at %}<p class="warning">{% include "inventory/decommissioned.html" %} {% translate "It is no longer contacted, and is not counted in the other pages. What follows is what the last collections found: its CVEs are not fixed." %}</p>{% endif %}
+<p><a href="{% url 'server_detail' server.pk %}">{% blocktranslate %}Page of {{ server }}{% endblocktranslate %}</a>, <a href="{% url 'dashboard_history' %}?server={{ server.pk }}">{% translate "history of its software" %}</a>, <a href="{% url 'dashboard_pins' %}?server={{ server.pk }}">{% translate "its APT pins" %}</a></p>
+{% if server.tags.all %}<p>{% include "inventory/tags.html" with tags=server.tags.all %}</p>{% endif %}
+{% include "lifecycle/data_status.html" %}
+{% include "scores/data_status.html" %}
+{% if state.undetermined %}<p class="warning">{% blocktranslate with undetermined=state.undetermined|join:", " %}Not determined by the last collection: {{ undetermined }}.{% endblocktranslate %}</p>{% endif %}
+{% include "dashboards/server_aside.html" %}
+<ul class="tiles">
+  <li class="tile {{ state.state.tone }}"><span>{% translate "State of the server" %}</span><strong class="words">{{ state.state|tr }}</strong><span class="helptext">{% translate "the worst of its versions" %}</span></li>
+  <li class="tile accent"><span>{% translate "Versions" %}</span>{% if installed or state.last_success %}<strong>{{ installed }}</strong><span class="helptext">{% translate "installed" %}{% if installed != rows|length %}, {% blocktranslate with number=rows|length %}{{ number }} displayed by the filter{% endblocktranslate %}{% endif %}</span>{% else %}<strong class="words">{% translate "Unknown" %}</strong><span class="helptext">{% translate "never collected" %}</span>{% endif %}</li>
+  <li class="tile {% if is_old %}ending{% else %}accent{% endif %}"><span>{% translate "Last collection" %}</span><strong class="words">{% if state.last_success %}{{ state.last_success|date:"Y-m-d H:i" }}{% else %}{% translate "Never" %}{% endif %}</strong><span class="helptext">{% if not state.last_success %}{% translate "nothing is known about this server" %}{% elif is_old %}{% translate "more than 3 days ago: it may have changed" %}{% else %}{% blocktranslate with last_success=state.last_success|timesince %}{{ last_success }} ago{% endblocktranslate %}{% endif %}</span></li>
+</ul>
+<div class="panels">
+<section class="panel"><h2>{% translate "Versions by state" %}</h2>
+{% include "charts/share.html" with chart=by_state keep_zero=1 empty="No version is known." %}
+</section>
+<section class="panel"><h2>{% translate "Open CVEs by priority" %}</h2>
+{% if by_priority %}{% include "charts/share.html" with chart=by_priority %}{% if cves.apart %}<p><strong>{% blocktranslate with number=cves.apart|length %}{{ number }} counted apart, kernel without a known package{% endblocktranslate %}.</strong> <span class="helptext">{% include "exemptions/apart.html" %}</span></p>{% endif %}{% if not cves.is_known %}<p class="helptext">{% translate "Not complete" %}{% if cves.unchecked %}{% colon %} {% blocktranslate count unchecked=cves.unchecked %}{{ unchecked }} version not checked, or not completely{% plural %}{{ unchecked }} versions not checked, or not completely{% endblocktranslate %}{% endif %}.</p>{% endif %}{% else %}<p>{% include "dashboards/no_cve.html" %}</p>{% endif %}
+</section>
+</div>
+{% if reading.read_at %}<p class="helptext">{% blocktranslate with read_at=reading.read_at|date:"Y-m-d H:i" %}APT pins read on {{ read_at }} UTC.{% endblocktranslate %}</p>{% endif %}
+{% include "dashboards/export.html" with table="server" %}
+{% include "pages/sorted.html" %}
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row">{% sort_header "component" %}{% sort_header "version" %}{% sort_header "eol" %}<th role="columnheader" scope="col">{% translate "Last of its cycle?" %}</th>{% sort_header "cves" %}<th role="columnheader" scope="col">{% translate "APT pin" %}</th><th role="columnheader" scope="col">{% translate "Found by" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for item in rows %}<tr role="row"><th role="rowheader" data-label="{% translate "Component" %}" scope="row"><a href="{% url 'software_detail' item.row.component_id %}">{{ item.row.component }}</a></th><td role="cell" data-label="{% translate "Version" %}"><strong>{{ item.row.version }}</strong>{% if item.eol.latest and not item.eol.follows %}<div class="helptext">{% blocktranslate with latest=item.eol.latest %}Last published: {{ latest }}{% endblocktranslate %}</div>{% endif %}<div class="helptext">{% translate "Since" %} <span class="date">{{ item.row.first_seen|date:"Y-m-d" }}</span></div></td><td role="cell" data-label="{% translate "End of life" %}" class="eol">{% include "dashboards/entry_eol.html" %}</td><td role="cell" data-label="{% translate "Last of its cycle?" %}">{% include "dashboards/last.html" with last=item.last %}</td><td role="cell" data-label="{% translate "CVEs" %}" class="cves">{% include "dashboards/entry_cves.html" %}<div><a href="{% url 'installation_cves' item.row.pk %}">{% translate "Details" %}</a></div></td><td role="cell" data-label="{% translate "APT pin" %}" class="long">{% if item.row.origin != "package" %}<span class="helptext">{% translate "Not a package" %}</span>{% elif not reading or reading.state == "failed" %}<span class="badge unknown">{% translate "Unknown" %}</span>{% elif reading.state == "absent" %}<span class="helptext">{% translate "No APT" %}</span>{% else %}{% for pin, answer in item.pins %}<div>{% include "dashboards/pin_state.html" %} {{ pin.pin }}</div>{% empty %}<span class="helptext">{% translate "No pin" %}</span>{% endfor %}{% endif %}</td><td role="cell" data-label="{% translate "Found by" %}" class="long">{{ item.row.get_origin_display|tr }}{% colon %} {{ item.row.name }}</td></tr>
+  {% empty %}<tr role="row"><td role="cell" colspan="7">{% if form.cleaned_data.q %}{% translate "No component matches." %}{% elif not state.last_success %}{% translate "Never collected: nothing is known about this server." %}{% else %}{% translate "Nothing was found on this server." %}{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endif %}
+{% endblock %}

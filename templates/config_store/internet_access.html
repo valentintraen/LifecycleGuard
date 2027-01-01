@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Internet access" %}{% endblock %}
+{% block heading %}{% translate "Internet access" %}{% endblock %}
+{% block content %}
+<p>{% translate "Only the worker contacts the Internet, over HTTPS, to download public data. Nothing about your servers or components is sent, except by the webhooks that you add." %}</p>
+{% if form.has_stored_password %}<p class="warning">{% translate "The password of the proxy is stored encrypted, but it travels in clear text from this application to the proxy. Use an account made for this purpose." %}</p>{% endif %}
+<form method="post">
+  {% csrf_token %}
+  <p>{% translate "Leave the address empty to contact the Internet directly." %}</p>
+  {{ form }}
+  {% if form.has_stored_password %}<p>{% translate "The stored password is never displayed. It is kept if you leave its field empty." %}</p>{% endif %}
+  <button>{% translate "Save" %}</button>
+</form>
+{% endblock %}

@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Download the audit log" %}{% endblock %}
+{% block heading %}{% translate "Download the audit log" %}{% endblock %}
+{% block content %}
+<p>{% translate "The file has every entry of these days, without any secret. It has names of persons and of servers: keep it in a safe place." %}</p>
+<p>{% translate "Each download is written in the audit log." %}</p>
+<form method="post">
+  {% csrf_token %}
+  {{ form }}
+  <button>{% translate "Download" %}</button> <a href="{% url 'audit_list' %}">{% translate "Cancel" %}</a>
+</form>
+{% endblock %}

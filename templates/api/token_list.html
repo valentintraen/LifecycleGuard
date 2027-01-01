@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}{% translate "API access" %}{% endblock %}
+{% block heading %}{% translate "API access" %}{% endblock %}
+{% block content %}
+<p>{% translate "A token lets an application read the servers, their software and their CVEs, or start collections. The first address is" %} <code>{% url 'api_servers' %}</code>, {% translate "and the others are in" %} <code>docs/api.md</code>.</p>
+<p><a class="button" href="{% url 'token_create' %}">{% translate "Add an API token" %}</a></p>
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Name" %}</th><th role="columnheader" scope="col">{% translate "Token" %}</th><th role="columnheader" scope="col">{% translate "Rights" %}</th><th role="columnheader" scope="col">{% translate "Visible servers" %}</th><th role="columnheader" scope="col">{% translate "State" %}</th><th role="columnheader" scope="col">{% translate "Last day" %}</th><th role="columnheader" scope="col">{% translate "Last use (UTC)" %}</th><th role="columnheader" scope="col">{% translate "Created by" %}</th><th role="columnheader" scope="col">{% translate "Action" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for token in tokens %}
+    <tr role="row">
+      <th role="rowheader" data-label="{% translate "Name" %}" scope="row">{{ token }}</th>
+      <td role="cell" data-label="{% translate "Token" %}"><code>{{ token.start }}…</code></td>
+      <td role="cell" data-label="{% translate "Rights" %}">{{ token.get_role_display|tr }}</td>
+      <td role="cell" data-label="{% translate "Visible servers" %}">{% if token.is_supervision %}{% translate "None: it only reads the state of the application" %}{% elif token.pk in blind %}{% include "accounts/tags.html" with tags=token.tags.all is_blind=True %}{% else %}{% include "accounts/tags.html" with tags=token.tags.all %}{% endif %}</td>
+      <td role="cell" data-label="{% translate "State" %}">{% if token.revoked_at %}<span class="badge plain">{% translate "Revoked" %}</span>{% elif token.is_expired %}<span class="badge ending">{% translate "Expired" %}</span>{% else %}<span class="badge supported">{% translate "Valid" %}</span>{% endif %}</td>
+      <td role="cell" data-label="{% translate "Last day" %}"><span class="date">{{ token.expires_on|date:"Y-m-d" }}</span></td>
+      <td role="cell" data-label="{% translate "Last use (UTC)" %}"><span class="date">{{ token.last_used_at|date:"Y-m-d H:i"|default:_("Never") }}</span></td>
+      <td role="cell" data-label="{% translate "Created by" %}">{{ token.created_by|person }}</td>
+      <td role="cell" data-label="{% translate "Action" %}">{% if not token.revoked_at %}{% if not token.is_supervision %}<a href="{% url 'token_edit' token.pk %}" aria-label="{% blocktranslate %}Edit the servers of {{ token }}{% endblocktranslate %}">{% translate "Edit" %}</a> {% endif %}<a href="{% url 'token_revoke' token.pk %}" aria-label="{% blocktranslate %}Revoke {{ token }}{% endblocktranslate %}">{% translate "Revoke" %}</a>{% endif %}</td>
+    </tr>
+  {% empty %}
+    <tr role="row"><td role="cell" colspan="9">{% translate "No token yet." %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

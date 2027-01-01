@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}{{ server.name }}{% endblock %}
+{# The page follows the job, without JavaScript. #}
+{% block head %}{% if last_job.is_active and worker_is_alive %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
+{% block heading %}{{ server.name }}{% endblock %}
+{% block content %}
+{% if server.decommissioned_at %}<p class="warning">{% include "inventory/decommissioned.html" %} {% translate "It is no longer contacted, and is not counted in the other pages. What follows is what the last collections found: its CVEs are not fixed." %}</p>{% endif %}
+<dl>
+  {% if state %}<dt>{% translate "End of life" %}</dt><dd>{% include "inventory/server_state.html" %}</dd>{% endif %}
+  <dt>{% translate "Status" %}</dt><dd>{% if server.decommissioned_at %}{% translate "Decommissioned" %}{% elif server.is_suspended %}{% translate "Suspended" %}{% else %}{% translate "Active" %}{% endif %}</dd>
+  <dt>{% translate "System" %}</dt><dd>{{ server.os|default:_("Unknown") }}</dd>
+  <dt>{% translate "Address" %}</dt><dd>{{ server.address }}</dd>
+  <dt>{% translate "SSH port" %}</dt><dd>{{ server.port }}</dd>
+  <dt>{% translate "SSH profile" %}</dt><dd>{{ server.profile|default:_("None") }}</dd>
+  <dt>{% translate "Tags" %}</dt><dd>{% include "inventory/tags.html" with tags=server.tags.all %}</dd>
+  <dt>{% translate "Notes" %}</dt><dd>{{ server.notes|linebreaksbr|default:_("None") }}</dd>
+</dl>
+<h2 id="components">{% translate "Components" %}</h2>
+<dl>
+  <dt>{% translate "Last collection" %}</dt><dd>{% if last_job %}<strong>{{ last_job.get_status_display|tr }}</strong> ({% blocktranslate with created_at=last_job.created_at|date:"Y-m-d H:i" %}{{ created_at }} UTC){% endblocktranslate %}{% if last_job.is_active %}{% if worker_is_alive %}<br>{% translate "This page is updated every 5 seconds." %}{% endif %}{% endif %}{% if last_job.message %}<br>{{ last_job.message|tr }}{% endif %}{% else %}{% translate "Never: nothing is known about this server." %}{% endif %}</dd>
+  {% if last_success and last_success != last_job %}<dt>{% translate "Last success" %}</dt><dd>{% blocktranslate with started_at=last_success.started_at|date:"Y-m-d H:i" %}{{ started_at }} UTC. The versions below may have changed since.{% endblocktranslate %}</dd>{% endif %}
+</dl>
+{% if last_job.is_active and not worker_is_alive %}{% include "jobs/worker_warning.html" %}{% endif %}
+{% if user.is_manager and not server.why_not_contacted and not last_job.is_active %}
+<form method="post" action="{% url 'server_collect' server.pk %}">
+  {% csrf_token %}
+  <button>{% translate "Collect now" %}</button>
+</form>
+{% endif %}
+{% if not last_success %}<p><strong>{% translate "Unknown" %}</strong>{% colon %} {% translate "no collection has succeeded yet. This server may contain anything." %}</p>{% endif %}
+{% if server.pending_host_key and not server.decommissioned_at %}<p class="warning"><a href="#pending">{% translate "Host key to approve" %}</a>{% colon %} {% translate "an admin compares it first." %}</p>{% endif %}
+{% if last_success.is_normal is False %}<p class="warning">{% translate "This collection was not normal" %}{% colon %} {{ last_success.problem|tr }} {% translate "Nothing was set aside." %}</p>{% endif %}
+{% include "collect/curl.html" with job=last_success %}
+{% if last_success.undetermined %}
+<section class="warning" aria-labelledby="unknown">
+  <h3 id="unknown">{% blocktranslate with number=last_success.undetermined|length %}Not determined: {{ number }}{% endblocktranslate %}</h3>
+  <p>{% translate "These components may be installed. What was known about them is kept." %}</p>
+  <ul>{% for item in last_success.undetermined %}<li><strong>{{ item.component }}</strong>{% colon %} {{ item.reason|tr }}</li>{% endfor %}</ul>
+</section>
+{% endif %}
+{% if last_success.aside %}<details><summary>{% blocktranslate with number=last_success.aside|length %}Set aside, not verified: {{ number }}{% endblocktranslate %}</summary>
+<p>{% translate "They were never seen on this server, or an admin closed them, and nothing suggests that they are there. This does not say that they are absent." %}</p>
+<ul>{% for item in last_success.aside %}<li><strong>{{ item.component }}</strong>{% colon %} {{ item.reason|tr }}</li>{% endfor %}</ul></details>{% endif %}
+{% if current %}
+{% include "lifecycle/data_status.html" %}
+{% include "scores/data_status.html" %}
+<p>{% translate "Vulnerabilities come from the" %} {% if user.is_admin %}<a href="{% url 'cve_data' %}">{% translate "databases of the distributions" %}</a>{% else %}{% translate "databases of the distributions" %}{% endif %} {% translate "for their packages, and from the" %} {% if user.is_admin %}<a href="{% url 'nvd_data' %}">{% translate "NVD" %}</a>{% else %}{% translate "NVD" %}{% endif %} {% translate "for the rest" %}{% if user.is_admin %}, {% translate "under the names of the" %} <a href="{% url 'nvdproduct_list' %}">{% translate "products" %}</a>{% endif %}.</p>
+<div class="table">
+<table role="table">
+  <caption class="hidden">{% translate "Installed components" %}</caption>
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Component" %}</th><th role="columnheader" scope="col">{% translate "Version" %}</th><th role="columnheader" scope="col">{% translate "End of life" %}</th><th role="columnheader" scope="col">{% translate "Vulnerabilities" %}</th><th role="columnheader" scope="col">{% translate "Full version" %}</th><th role="columnheader" scope="col">{% translate "Origin" %}</th><th role="columnheader" scope="col">{% translate "First seen (UTC)" %}</th><th role="columnheader" scope="col">{% translate "Last seen (UTC)" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for row in current %}
+  <tr role="row"><th role="rowheader" data-label="{% translate "Component" %}" scope="row"><a href="{% url 'software_detail' row.component_id %}">{{ row.component }}</a>{% if not row.component.is_active %} <span class="helptext">({% translate "inactive: no longer searched for)" %}</span>{% endif %}</th><td role="cell" data-label="{% translate "Version" %}"><strong>{{ row.version }}</strong></td><td role="cell" data-label="{% translate "End of life" %}" class="eol">{% include "lifecycle/state.html" with eol=row.eol %}</td><td role="cell" data-label="{% translate "Vulnerabilities" %}" class="cves">{% if row.cves.is_nvd %}{% include "matching/summary.html" with cves=row.cves %}{% else %}{% include "vulns/summary.html" with cves=row.cves %}{% endif %}{% include "scores/counts.html" with counts=row.priorities %}{% if row.cves.total or row.cves.closed %}<a href="{% url 'installation_cves' row.pk %}" aria-label="{% blocktranslate with component=row.component %}List the CVEs of {{ component }}{% endblocktranslate %}">{% translate "List" %}</a>{% endif %}</td><td role="cell" data-label="{% translate "Full version" %}" class="long">{{ row.full_version }}</td><td role="cell" data-label="{% translate "Origin" %}" class="long">{{ row.get_origin_display|tr }}{% colon %} {{ row.name }}{% if row.repository %}<div class="helptext">{{ row.get_provider_display|tr|default:_("Vendor") }}{% colon %} {{ row.repository }}</div>{% elif row.origin == "package" %}<div class="helptext">{% translate "Repository not determined" %}</div>{% endif %}</td><td role="cell" data-label="{% translate "First seen (UTC)" %}" class="date">{{ row.first_seen|date:"Y-m-d H:i" }}</td><td role="cell" data-label="{% translate "Last seen (UTC)" %}" class="date">{{ row.last_seen|date:"Y-m-d H:i" }}{% if row.why_unknown %}<div class="helptext">{% translate "Not determined since" %}{% if user.is_admin and not server.decommissioned_at %}<br><a href="{% url 'installation_close' row.pk %}" aria-label="{% blocktranslate with component=row.component %}Close the installation of {{ component }}{% endblocktranslate %}">{% translate "Close by hand" %}</a>{% endif %}</div>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% elif last_success %}<p>{% translate "No component of the catalog was found." %}</p>{% endif %}
+{% if page.paginator.count %}
+<h2 id="history">{% translate "History" %}</h2>
+<div class="table">
+<table role="table">
+  <caption class="hidden">{% translate "Versions that are no longer installed" %}</caption>
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Component" %}</th><th role="columnheader" scope="col">{% translate "Version" %}</th><th role="columnheader" scope="col">{% translate "Full version" %}</th><th role="columnheader" scope="col">{% translate "Origin" %}</th><th role="columnheader" scope="col">{% translate "First seen (UTC)" %}</th><th role="columnheader" scope="col">{% translate "Last seen (UTC)" %}</th><th role="columnheader" scope="col">{% translate "Ended (UTC)" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for row in page %}
+  <tr role="row"><th role="rowheader" data-label="{% translate "Component" %}" scope="row">{{ row.component }}</th><td role="cell" data-label="{% translate "Version" %}">{{ row.version }}</td><td role="cell" data-label="{% translate "Full version" %}" class="long">{{ row.full_version }}</td><td role="cell" data-label="{% translate "Origin" %}" class="long">{{ row.get_origin_display|tr }}{% colon %} {{ row.name }}</td><td role="cell" data-label="{% translate "First seen (UTC)" %}" class="date">{{ row.first_seen|date:"Y-m-d H:i" }}</td><td role="cell" data-label="{% translate "Last seen (UTC)" %}" class="date">{{ row.last_seen|date:"Y-m-d H:i" }}</td><td role="cell" data-label="{% translate "Ended (UTC)" %}" class="date">{{ row.ended_at|date:"Y-m-d H:i" }}{% if row.closing_reason %}<div class="helptext">{% translate "Closed by an admin" %}{% colon %} {{ row.closing_reason }}</div>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% include "pages.html" %}
+{% endif %}
+<h2 id="connection">{% translate "Connection" %}</h2>
+<dl>
+  <dt>{% translate "Last test" %}</dt><dd>{% if server.connection_status %}<strong>{{ server.get_connection_status_display|tr }}</strong> ({% blocktranslate with tested_at=server.tested_at|date:"Y-m-d H:i" %}{{ tested_at }} UTC){% endblocktranslate %}<br>{{ server.connection_help|tr }}{% else %}{% translate "Not tested" %}{% endif %}</dd>
+  <dt>{% translate "Last contact" %}</dt><dd>{% if server.last_contact %}{% blocktranslate with last_contact=server.last_contact|date:"Y-m-d H:i" %}{{ last_contact }} UTC{% endblocktranslate %}{% else %}{% translate "Never" %}{% endif %}</dd>
+  <dt>{% translate "Accepted host key" %}</dt><dd>{% if server.host_key %}<code>{{ server.fingerprint }}</code>{% if server.host_key_is_automatic %}<br>{% translate "Accepted automatically at first contact." %}{% endif %}{% else %}{% translate "None" %}{% endif %}</dd>
+</dl>
+{% if server.pending_host_key and not server.decommissioned_at %}
+<section class="warning" aria-labelledby="pending">
+  <h3 id="pending">{% translate "Host key to approve" %}</h3>
+  {% include "inventory/compare_key.html" with fingerprint=server.pending_fingerprint file=server.pending_host_key_file %}
+  {% if user.is_admin %}
+  <form method="post" action="{% url 'server_approve' server.pk %}">
+    {% csrf_token %}
+    <input type="hidden" name="fingerprint" value="{{ server.pending_fingerprint }}">
+    <button>{% translate "The fingerprints match: approve" %}</button>
+  </form>
+  {% else %}<p>{% translate "Only an admin can approve it." %}</p>{% endif %}
+</section>
+{% endif %}
+{% if user.is_manager and not server.why_not_contacted %}
+<form method="post" action="{% url 'server_test' server.pk %}">
+  {% csrf_token %}
+  <button>{% translate "Test connection" %}</button> <span class="helptext">{% translate "Can take up to 25 seconds." %}</span>
+</form>
+{% endif %}
+{% if user.is_admin %}
+<p><a class="button" href="{% url 'server_edit' server.pk %}">{% translate "Edit" %}</a> {% if server.decommissioned_at %}<a href="{% url 'server_return' server.pk %}">{% translate "Return to service" %}</a>{% else %}<a href="{% url 'server_decommission' server.pk %}">{% translate "Decommission" %}</a>{% endif %} <a href="{% url 'server_delete' server.pk %}">{% translate "Delete this server" %}</a></p>
+{% endif %}
+{% endblock %}

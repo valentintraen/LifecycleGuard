@@ -1,0 +1,19 @@
+.env
+.venv/
+.devdb/
+staticfiles/
+compose.override.yaml
+certificates/*
+!certificates/README.md
+backups/
+private/*
+!private/README.md
+*:Zone.Identifier
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+# Instructions and settings of one person: never published. The agents are for everybody.
+CLAUDE.local.md
+.claude/*
+!.claude/agents/

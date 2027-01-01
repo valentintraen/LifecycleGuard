@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Retention of the audit log" %}{% endblock %}
+{% block heading %}{% translate "Retention of the audit log" %}{% endblock %}
+{% block content %}
+<p>{% translate "The worker deletes the older entries once a day. The entries about the CVEs marked as not concerned are always kept, with the marks." %}</p>
+<form method="post">
+  {% csrf_token %}
+  {{ form }}
+  <button>{% translate "Save" %}</button> <a href="{% url 'audit_list' %}">{% translate "Cancel" %}</a>
+</form>
+{% endblock %}

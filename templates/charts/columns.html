@@ -1,0 +1,8 @@
+{# chart: charts.columns #}
+{% if chart.total %}<div class="columns"><svg class="axis" aria-hidden="true">{% for tick in chart.ticks %}<text x="100%" y="{{ tick.y }}" dy="10">{{ tick.value }}</text>{% endfor %}</svg>
+<svg class="plot" aria-hidden="true">
+  {% for tick in chart.ticks %}<line class="grid" x1="0" x2="100%" y1="{{ tick.y }}" y2="{{ tick.y }}" transform="translate(0 6)"/>{% endfor %}
+  {% for column in chart.columns %}<g><rect class="hit" x="{{ column.hit }}" y="0" width="{{ column.band }}" height="126"/>{% if column.number %}<rect class="t-{{ chart.tone }}" x="{{ column.x }}" y="{{ column.y }}" width="{{ column.width }}" height="{{ column.height }}" rx="2" transform="translate(0 6)"/>{% endif %}<title>{{ column.title|tr }}{% colon %} {{ column.number }}</title></g>{% if column.label %}<text x="{{ column.middle }}" y="142"{% if chart.is_dense %}{% cycle "" ' class="odd"' %}{% endif %}>{{ column.label|tr }}</text>{% endif %}{% endfor %}
+</svg></div>
+<details class="numbers"><summary>{% translate "Show the numbers" %}</summary><ul>{% for column in chart.columns %}{% if column.number %}<li>{{ column.title|tr }}{% colon %} <strong>{{ column.number }}</strong></li>{% endif %}{% endfor %}</ul></details>
+{% else %}<p class="helptext">{{ empty|tr|default:_("Nothing to display.") }}</p>{% endif %}

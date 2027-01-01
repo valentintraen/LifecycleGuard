@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{% blocktranslate %}Decommission {{ server }}?{% endblocktranslate %}{% endblock %}
+{% block heading %}{% blocktranslate %}Decommission {{ server }}?{% endblocktranslate %}{% endblock %}
+{% block content %}
+{% if server.decommissioned_at %}<p>{% include "inventory/decommissioned.html" %}</p>
+<p><a href="{% url 'server_detail' server.pk %}">{% translate "Back" %}</a></p>
+{% else %}
+<p>{% translate "For a server that no longer runs." %}</p>
+<ul>
+  <li>{% translate "It is no longer contacted: neither collections, nor connection tests." %}</li>
+  <li>{% translate "It is no longer counted: numbers, charts, open CVEs, calendar and notifications." %}</li>
+  <li>{% translate "Its software and its history stay readable. Each list has a filter that displays it." %}</li>
+  <li>{% translate "Its CVEs are not fixed: they are only no longer counted." %}</li>
+  <li>{% translate "An admin can return it to service at any time." %}</li>
+</ul>
+<form method="post">
+  {% csrf_token %}
+  <button>{% translate "Decommission" %}</button> <a href="{% url 'server_detail' server.pk %}">{% translate "Cancel" %}</a>
+</form>
+{% endif %}
+{% endblock %}

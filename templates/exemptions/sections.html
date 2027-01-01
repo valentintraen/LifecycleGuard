@@ -1,0 +1,27 @@
+{% if user.is_manager and not row.server.decommissioned_at %}<form id="mark" method="get" action="{% url 'installation_mark' row.pk %}"></form>{% endif %}
+{% if marks %}<h2 id="not-concerned">{% blocktranslate with number=marks|length %}Not concerned: {{ number }}{% endblocktranslate %}</h2>
+<p>{% translate "A person decided that these CVEs do not concern this version." %}</p>
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "CVE" %}</th><th role="columnheader" scope="col">{% translate "Result" %}</th><th role="columnheader" scope="col">{% translate "Reason" %}</th><th role="columnheader" scope="col">{% translate "Decision (UTC)" %}</th>{% if user.is_manager %}<th role="columnheader" scope="col">{% translate "Action" %}</th>{% endif %}</tr></thead>
+  <tbody role="rowgroup">
+  {% for mark in marks %}<tr role="row"><th role="rowheader" data-label="{% translate "CVE" %}" scope="row" class="date"><a href="{% url 'cve_detail' mark.cve %}">{{ mark.cve }}</a>{% if mark.found.is_exploited %}<div><strong>{% translate "Known to be exploited" %}</strong></div>{% endif %}</th><td role="cell" data-label="{% translate "Result" %}">{{ mark.found.label|tr }}<div>{% include "scores/priority.html" with priority=mark.found.priority %}</div></td><td role="cell" data-label="{% translate "Reason" %}" class="reason">{{ mark.reason|linebreaksbr }}{% if mark.unverified %}<div><strong>{% translate "Not verified on" %}{% colon %} {% for server in mark.unverified %}<a href="{% url 'server_detail' server.pk %}">{{ server }}</a>{% include "inventory/decommissioned.html" with server=server %}{% if not forloop.last %}, {% endif %}{% endfor %}.</strong> <span class="helptext">{% blocktranslate count number=mark.unverified|length %}The version arrived there after the decision. To include it, undo the mark and decide again.{% plural %}The version arrived there after the decision. To include them, undo the mark and decide again.{% endblocktranslate %}</span></div>{% endif %}</td><td role="cell" data-label="{% translate "Decision (UTC)" %}">{{ mark.author_name|person }}<div class="date">{{ mark.created_at|date:"Y-m-d H:i" }}</div></td>{% if user.is_manager %}<td role="cell" data-label="{% translate "Action" %}"><a href="{% url 'exemption_undo' mark.pk %}?installation={{ row.pk }}" aria-label="{% blocktranslate with cve=mark.cve %}Undo the mark of {{ cve }}{% endblocktranslate %}">{% translate "Undo" %}</a></td>{% endif %}</tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>{% endif %}
+{% if idle_marks %}<h2>{% blocktranslate with number=idle_marks|length %}Marked, but not found now: {{ number }}{% endblocktranslate %}</h2>
+<p>{% translate "The last comparison does not find these CVEs for this version. The marks apply again if the same result comes back." %}</p>
+<ul>{% for mark in idle_marks %}<li><a href="{% url 'cve_detail' mark.cve %}">{{ mark.cve }}</a>, {% blocktranslate with author_name=mark.author_name|person created_at=mark.created_at|date:"Y-m-d" reason=mark.reason %}by {{ author_name }} on {{ created_at }}: {{ reason }}{% endblocktranslate %}{% if user.is_manager %} <a href="{% url 'exemption_undo' mark.pk %}?installation={{ row.pk }}" aria-label="{% blocktranslate with cve=mark.cve %}Undo the mark of {{ cve }}{% endblocktranslate %}">{% translate "Undo" %}</a>{% endif %}</li>{% endfor %}</ul>{% endif %}
+{% if former_marks %}<h2>{% blocktranslate with number=former_marks|length %}Former decisions: {{ number }}{% endblocktranslate %}</h2>
+<p>{% translate "These marks hide nothing any more." %}</p>
+<details><summary>{% translate "Show the former decisions about this version" %}</summary>
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "CVE" %}</th><th role="columnheader" scope="col">{% translate "Reason" %}</th><th role="columnheader" scope="col">{% translate "Decision (UTC)" %}</th><th role="columnheader" scope="col">{% translate "End (UTC)" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for mark in former_marks %}<tr role="row"><th role="rowheader" data-label="{% translate "CVE" %}" scope="row" class="date"><a href="{% url 'cve_detail' mark.cve %}">{{ mark.cve }}</a></th><td role="cell" data-label="{% translate "Reason" %}" class="reason">{{ mark.reason|linebreaksbr }}</td><td role="cell" data-label="{% translate "Decision (UTC)" %}">{{ mark.author_name|person }}<div class="date">{{ mark.created_at|date:"Y-m-d H:i" }}</div></td><td role="cell" data-label="{% translate "End (UTC)" %}">{{ mark.closing_reason|tr }}{% if mark.closed_at %}<div class="date">{{ mark.closed_at|date:"Y-m-d H:i" }}</div>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div></details>{% endif %}

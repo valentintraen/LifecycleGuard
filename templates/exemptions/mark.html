@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Mark as not concerned" %}{% endblock %}
+{% block heading %}{% translate "Mark as not concerned" %}{% endblock %}
+{% block content %}
+{% if selection.refusal %}
+<p class="notice error" role="alert">{{ selection.refusal|tr }}</p>
+<p><a href="{% url 'installation_cves' row.pk %}">{% blocktranslate with component=row.component %}Back to the CVEs of {{ component }}{% endblocktranslate %}</a></p>
+{% else %}
+{% if has_changed %}<p class="notice error" role="alert">{% translate "Nothing was saved: the CVEs or the servers changed since this page was displayed. Read them again, then confirm." %}</p>{% endif %}
+<dl>
+  <dt>{% translate "Component" %}</dt><dd>{{ row.component }}</dd>
+  <dt>{% translate "Version" %}</dt><dd>{{ row.full_version }}</dd>
+  <dt>{% translate "Source" %}</dt><dd>{{ selection.source_label|tr }}</dd>
+</dl>
+<h2>{% blocktranslate with number=selection.found|length %}CVEs: {{ number }}{% endblocktranslate %}</h2>
+<ul>{% for cve, item in selection.found.items %}
+  <li><strong>{{ cve }}</strong>{% colon %} {{ item.label|tr }}, {{ item.priority.text|tr }}{% if item.is_exploited %}<div class="warning"><strong>{% translate "Known to be exploited." %}</strong> {% translate "Attackers use it: check carefully that it cannot concern you." %}</div>{% elif item.is_exploited is None %} <span class="helptext">{% translate "It is not known if it is exploited." %}</span>{% endif %}</li>{% endfor %}
+</ul>
+<h2>{% blocktranslate with number=selection.installations|length %}Servers with this version: {{ number }}{% endblocktranslate %}</h2>
+<p>{% translate "The mark is valid for all of them." %}</p>
+<ul>{% for other in selection.installations %}<li>{{ other.server }}{% include "inventory/decommissioned.html" with server=other.server %}</li>{% endfor %}</ul>
+<form method="post" action="{% url 'installation_mark' row.pk %}">
+  {% csrf_token %}
+  {% for cve in selection.found %}<input type="hidden" name="cve" value="{{ cve }}">{% endfor %}
+  <input type="hidden" name="seen" value="{{ selection.seen }}">
+  {{ form }}
+  <p class="helptext">{% translate "The CVEs stay visible, with your name, the date and the reason. They are open again on another version, if the result changes, if they become known to be exploited, or if they become P1 urgent. One that is already P1, or that becomes P2 or P3, stays marked. So does one with other affected versions that give the same result." %}</p>
+  <button>{% translate "Mark as not concerned" %}</button> <a href="{% url 'installation_cves' row.pk %}">{% translate "Cancel" %}</a>
+</form>
+{% endif %}
+{% endblock %}

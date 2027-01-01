@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}{% translate "Schedules" %}{% endblock %}
+{% block heading %}{% translate "Schedules" %}{% endblock %}
+{% block content %}
+{% if not worker_is_alive %}{% include "jobs/worker_warning.html" %}{% endif %}
+<p>{% translate "Tasks that the worker runs by itself. One that was missed while the worker was stopped is run once when it starts." %}</p>
+<div class="table">
+<table role="table">
+  <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Task" %}</th><th role="columnheader" scope="col">{% translate "State" %}</th><th role="columnheader" scope="col">{% translate "Frequency" %}</th><th role="columnheader" scope="col">{% translate "Next run (UTC)" %}</th><th role="columnheader" scope="col">{% translate "Last run (UTC)" %}</th><th role="columnheader" scope="col">{% translate "Actions" %}</th></tr></thead>
+  <tbody role="rowgroup">
+  {% for row in rows %}
+    <tr role="row">
+      <th role="rowheader" data-label="{% translate "Task" %}" scope="row">{{ row.schedule|tr }}<div class="helptext">{{ row.task.contacts|tr }}</div></th>
+      <td role="cell" data-label="{% translate "State" %}">{% if row.schedule.is_enabled %}<strong>{% translate "Enabled" %}</strong>{% else %}{% translate "Disabled" %}{% endif %}{% if row.blocked %}<div class="helptext">{{ row.blocked|tr }}</div>{% endif %}</td>
+      <td role="cell" data-label="{% translate "Frequency" %}">{{ row.frequency|tr }}{% if row.schedule.at %} {% blocktranslate with at=row.schedule.at|time:"H:i" %}at {{ at }}{% endblocktranslate %}<div class="helptext">{{ row.schedule.time_zone }}</div>{% endif %}{% if row.servers is not None %}<div class="helptext">{% if row.schedule.is_limited %}{% if row.tags %}{% include "inventory/tags.html" with tags=row.tags %}{% else %}<strong>{% translate "Its tags were deleted: nothing is collected" %}</strong>{% endif %}{% else %}{% translate "Every server" %}{% endif %}{% colon %} {% blocktranslate count servers=row.servers %}{{ servers }} server, without the suspended ones{% plural %}{{ servers }} servers, without the suspended ones{% endblocktranslate %}</div>{% endif %}</td>
+      <td role="cell" data-label="{% translate "Next run (UTC)" %}">{{ row.schedule.next_run_at|date:"Y-m-d H:i"|default:_("None") }}</td>
+      <td role="cell" data-label="{% translate "Last run (UTC)" %}">{% if row.servers is not None %}{% translate "Last collection of each server" %}{% colon %}{% for label, number in row.results %}<div>{% if label == "Failed" or label == "Interrupted" %}<strong>{{ label|tr }}{% colon %} {{ number }}</strong>{% else %}{{ label|tr }}{% colon %} {{ number }}{% endif %}</div>{% empty %}<div>{% translate "None" %}</div>{% endfor %}<div class="helptext">{% translate "With those requested by a person." %} <a href="{% url 'job_list' %}">{% translate "Every collection" %}</a></div>{% elif row.last %}{{ row.last.get_status_display|tr }}, {{ row.last.created_at|date:"Y-m-d H:i" }}{% if row.last.message %}<div class="helptext">{{ row.last.message|tr }}</div>{% endif %}{% else %}{% translate "Never" %}{% endif %}</td>
+      <td role="cell" data-label="{% translate "Actions" %}"><a href="{% url 'schedule_edit' row.schedule.pk %}" aria-label="{% blocktranslate with schedule=row.schedule|tr %}Edit the schedule {{ schedule }}{% endblocktranslate %}">{% translate "Edit" %}</a>
+        {% if not row.blocked %}<form method="post" action="{% url 'schedule_run' row.schedule.pk %}">{% csrf_token %}<button class="link" aria-label="{% blocktranslate with schedule=row.schedule|tr %}Run {{ schedule }} now{% endblocktranslate %}">{% translate "Run now" %}</button></form>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}
